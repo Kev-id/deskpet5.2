@@ -30,6 +30,7 @@
     "parts/field/hay.js",
     "parts/field/butt.js",
     "parts/field/fire.js",
+    "parts/field/fuel.js",
     "parts/field/sunrain.js"
   ],
   "worldMacros": {

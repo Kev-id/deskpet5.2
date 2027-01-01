@@ -4,6 +4,31 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import Raster from '../../src/world/raster.js';
 
+test('probing multiple positions reads each present fuel source once and preserves ignition order',()=>{
+  const calls=[];
+  let reads=0,grid;
+  const g={setTransform(){},clearRect(){},beginPath(){},getImageData(){reads++;return {data:[0,0,0,255]}}};
+  const canvas={getContext:()=>g};
+  const Burn={nx:1,ny:1,D:3,fuel:f=>grid=f(0,0),
+    ignite:(x,y,r)=>{calls.push([x,y,r]);return x===44&&y===14}};
+  const Hay={L:[],topAt:()=>0,draw(){}};
+  const Fuel=vm.runInNewContext(source('fuel')+'\nFuel',{Raster,Hay,Burn,Turf:{draw(){}},
+    document:{createElement:()=>canvas}});
+  Fuel.read(560,true);
+  assert.equal(grid,1);
+  assert.equal(Fuel.search(700,560,100,()=>4),true);
+  assert.deepEqual(calls.slice(0,2),[[700,4,10],[700,14,14]]);
+  assert.deepEqual(calls.at(-1),[44,14,14]);
+  assert.equal(reads,1);
+  Hay.L.push({x:1,y:558,rd:1,kind:'round',body:1,R:14});
+  Fuel.read(560,true);
+  assert.equal(grid,3);
+  assert.equal(Fuel.search(700,560,100),false);
+  assert.equal(reads,3);
+  Fuel.release();
+  assert.equal(canvas.height,1);
+});
+
 const source=name=>readFileSync(new URL('../../src/parts/field/'+name+'.js',import.meta.url),'utf8');
 
 test('settled leaf keeps one pose, updates curl, bypasses the cache on takeoff',()=>{
