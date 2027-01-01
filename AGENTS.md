@@ -11,9 +11,9 @@ This guide is written for both **human contributors** and **AI coding agents** w
 | `src/world/` | World simulation (`world.js`, `sim-io.js`, `winter.js`, `green.js`, `plants.js`) and renderer (`view.js`, `field.js`, `winview.js`) | Primary source — edit directly |
 | `src/snail/` | Standalone tea-snail pet renderer (`snail.html`, `snail-pet.js`, `snail-preload.js`) | Primary source — edit directly |
 | `src/shared/` | Shared logic (`table.js`, `dist.js`) and static assets (`font.css`, `tray.png`, `sundefs.svg`) | Primary source — edit directly |
-| `src/parts/` | Atomic ecosystem/season modules assembled by `src/build.py` into `app/world-sim.js` and `app/world-view.js` | Primary source — keep changes localized |
-| `scripts/` | Cross-platform build (`build.mjs`), dev run (`start.mjs`), packaging (`pack.mjs`), and shell wrappers | Tooling — keep single source of truth in `.mjs` |
-| `tests/` | Playwright & Electron tests (`smoke_ci.py` is the fast PR gate; `season.py` validates season clock & saves) | Add/update tests when changing behavior |
+| `src/parts/` | Categorized ecosystem modules (`creatures/`, `field/`, `weather/`, `winter/`, `made/`, `generators/`) assembled via `src/world/manifest.json` | Primary source — keep changes localized |
+| `scripts/` | Cross-platform Node bundler with Source Maps (`build.mjs`, `sourcemap.mjs`), dev run (`start.mjs`), `electron-builder` packaging (`pack.mjs`, `electron-builder.yml`) | Tooling — keep single source of truth in `.mjs` |
+| `tests/` | Tiered tests: `ci/` (PR gates), `unit/` (`node:test`), `soak/` (long stress tests), `manual/` (`electron/`, `playwright/`, `season-previews/`) | Add unit/CI tests when changing behavior |
 | `assets/` | App icons (`icons/`), banner (`images/banner.jpg`), macOS plist extension (`macos/`) | Static assets only |
 | `docs/` | Design rules (`总表-冬天.md`) and development handoff notes (`HANDOFF.md`, `TODO-next.md`) | Reference documentation |
 | `legacy/` | Historical v4.x code (`old/`) and standalone stage previews (`previews/`) | Archive — **do not couple `src/` to `legacy/`** |
@@ -32,6 +32,7 @@ Keep routing, menus, windowing, and persistence decoupled:
 - `world.js`: Hidden simulation window + per-screen transparent overlay windows + `w-*` IPC handlers + 60fps cursor tick.
 - `world-menu.js`: Tray and per-entity context menu builders (`menu`, `menuOf`, `WHO`).
 - `snail.js`: Tea-snail pet controller (multi-screen portal graph & BFS `nextHop`, cursor tracking, IPC handlers).
+- `updater.js`: Lightweight GitHub Releases update checker wired into the tray menu (`检查更新…`).
 
 ### Control Panel Frontend (`src/panel/`)
 Strict separation of data, rendering, and event routing:
@@ -44,9 +45,9 @@ Strict separation of data, rendering, and event routing:
 - `preload.js`: Narrow `contextBridge` exposing `window.pn` (`get`, `set`, `act`, `on`).
 
 ### World Simulation & View (`src/world/` + `src/parts/`)
-- **Simulation** (`app/world-sim.js`, hosted in hidden `world-sim.html`): Owns all world state, physics, AI, seasons, and save/load. Communicates with `src/main/world.js` via `w-*` IPC channels.
-- **View** (`app/world-view.js`, hosted in one transparent `world-view.html` per active display): Statelessly renders frames pushed by `world-sim` plus local screen-space visual effects.
-- **Build Assembly** (`src/build.py`): Deterministically assembles `app/` with UTF-8 encoding and LF line endings.
+- **Simulation** (`app/world-sim.js` + `.map`, hosted in hidden `world-sim.html`): Owns all world state, physics, AI, seasons, and save/load. Pushes per-screen frames directly to `world-view` over Electron `MessageChannelMain` (`MessagePort`) with IPC fallback.
+- **View** (`app/world-view.js` + `.map`, hosted in one transparent `world-view.html` per active display): Statelessly renders frames with DPR capped at `1.5` and frame loop capped at `30fps` to prevent 120Hz ProMotion & Retina GPU drain.
+- **Build Assembly** (`scripts/build.mjs` + `src/world/manifest.json` + `scripts/sourcemap.mjs`): Pure Node.js bundler generating `app/` with VLQ Source Maps v3, LF line endings, and optional `esbuild` validation.
 
 ## 3. Coding & Refactoring Rules
 
@@ -63,20 +64,23 @@ Strict separation of data, rendering, and event routing:
 # 1. Build app/ and syntax-check every generated JS file
 npm run build
 
-# 2. Syntax-check Python build/setup/test scripts
-python -c "import pathlib, py_compile; files = [pathlib.Path('scripts/setup.py')] + sorted(pathlib.Path('src').glob('*.py')) + sorted(pathlib.Path('tests').glob('*.py')); [py_compile.compile(str(f), doraise=True) for f in files]"
+# 2. Run zero-dependency Node unit tests
+npm run test:unit
 
-# 3. Run Playwright smoke test (world-sim, world-view, panel, seasons, save recovery)
-python tests/smoke_ci.py
+# 3. Syntax-check Python build/setup/test scripts
+python -c "import pathlib, py_compile; files = [pathlib.Path('scripts/setup.py')] + sorted(pathlib.Path('src').glob('*.py')) + sorted(pathlib.Path('tests').rglob('*.py')); [py_compile.compile(str(f), doraise=True) for f in files]"
 
-# 4. Run full season clock & save/load test
-python tests/season.py
+# 4. Run Playwright smoke test (world-sim, world-view, panel, seasons, save recovery)
+python tests/ci/smoke_ci.py
+
+# 5. Run full season clock & save/load test
+python tests/ci/season.py
 ```
 
 ## 5. Release Process (3 Platforms)
 
 Pushing a version tag (e.g. `git tag v5.2.0 && git push origin v5.2.0`) triggers `.github/workflows/release.yml`, which:
 1. Verifies tag version matches `package.json` and `src/package.json`.
-2. Runs `tests/smoke_ci.py` as a release gate.
+2. Runs `tests/ci/smoke_ci.py` as a release gate.
 3. Packages `mac-arm64`, `win-x64`, and `linux-x64` `.zip` archives in parallel.
 4. Generates `SHA256SUMS.txt` and publishes a GitHub Release.

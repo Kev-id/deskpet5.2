@@ -8,11 +8,11 @@
 
 普通用户无需安装 Node.js 或 Python，直接前往 [Releases 页面](https://github.com/SunGoodmn/deskpet5.2/releases/latest) 下载对应系统的成品压缩包，解压即可运行：
 
-| 平台 | 架构 | 压缩包文件名 | 运行方式 |
+| 平台 | 架构 | 正式安装包（推荐） | 绿色免安装包 |
 | :--- | :--- | :--- | :--- |
-| **macOS** | Apple Silicon (`arm64`) | `DeskPet5-<version>-mac-arm64.zip` | 解压后拖入「应用程序」并打开 `DeskPet5.app` |
-| **Windows** | `x64` | `DeskPet5-<version>-win-x64.zip` | 解压后直接双击 `DeskPet5.exe` |
-| **Linux** | `x64` | `DeskPet5-<version>-linux-x64.zip` | 解压后运行 `DeskPet5` |
+| **macOS** | Apple Silicon (`arm64`) | `DeskPet5-<version>-mac-arm64.dmg` | `DeskPet5-<version>-mac-arm64.zip` |
+| **Windows** | `x64` | `DeskPet5-Setup-<version>-win-x64.exe` | `DeskPet5-<version>-win-x64.zip` |
+| **Linux** | `x64` | `DeskPet5-<version>-linux-x64.AppImage` | `DeskPet5-<version>-linux-x64.zip` |
 
 > - 每次发布均附带 `SHA256SUMS.txt` 可用于校验文件完整性。
 > - macOS 默认使用 ad-hoc 签名；首次打开如遇系统安全提示，可在终端执行：
@@ -58,19 +58,22 @@ npm start
 ### 4. 运行测试
 
 ```bash
+# 快速 Node 单元测试（零外部依赖）
+npm run test:unit
+
 # 快速 CI 冒烟测试（校验 world-sim / world-view / panel 与四季存档容错）
-python3 tests/smoke_ci.py
+python3 tests/ci/smoke_ci.py
 
 # 季节时钟与存档容错测试
-python3 tests/season.py
+python3 tests/ci/season.py
 ```
 
-### 5. 本地打包
+### 5. 本地打包（electron-builder）
 
 ```bash
-npm run pack:mac    # 生成 out/DeskPet5-<version>-mac-arm64.zip
-npm run pack:win    # 生成 out/DeskPet5-<version>-win-x64.zip
-npm run pack:linux  # 生成 out/DeskPet5-<version>-linux-x64.zip
+npm run pack:mac    # 生成 out/DeskPet5-<version>-mac-arm64.{dmg,zip}
+npm run pack:win    # 生成 out/DeskPet5-Setup-<version>-win-x64.exe 与 .zip
+npm run pack:linux  # 生成 out/DeskPet5-<version>-linux-x64.{AppImage,zip}
 npm run pack:all    # 打包全部三平台
 ```
 
@@ -87,15 +90,14 @@ npm run pack:all    # 打包全部三平台
 ├── legacy/             # 历史版本与早期定稿预览归档（old/、previews/）
 ├── scripts/            # 跨平台构建、启动、打包与环境脚本
 ├── src/                # 核心源码（按层与职责拆分，构建后输出到 /app）
-│   ├── main/           # Electron 主进程（生命周期、配置、窗口、菜单、IPC 路由）
+│   ├── main/           # Electron 主进程（生命周期、配置、窗口、菜单、IPC 路由、更新检查）
 │   ├── panel/          # 控制面板前端（图标、概率表、分布编辑器、页面、路由）
-│   ├── world/          # 世界模拟与渲染核心入口
+│   ├── world/          # 世界模拟与渲染核心入口及 manifest.json
 │   ├── snail/          # 茶壶蜗牛前端页面与交互脚本
 │   ├── shared/         # 主进程与渲染层共享模块及静态资源
-│   ├── parts/          # 生态与四季行为原子零件
-│   ├── build.py        # 组装生成 /app 的构建脚本
+│   ├── parts/          # 按领域分类的生态零件（creatures / field / weather / winter / made / generators）
 │   └── package.json    # 应用元信息与版本号
-├── tests/              # Playwright / Electron 自动化测试与 CI 冒烟测试
+├── tests/              # 分层测试：ci/（门限）、unit/（单测）、soak/（压测）、manual/（手工）
 ├── third_party/        # 第三方参考与开源许可（powder-snow MIT）
 ├── tool/               # Electron 与打包工具依赖锁文件
 ├── AGENTS.md           # 面向人类与 AI Agent 的协作与架构指南
@@ -109,8 +111,8 @@ npm run pack:all    # 打包全部三平台
 ## CI/CD 与三平台自动发布
 
 - **CI 门限（`.github/workflows/ci.yml`）**：每次 Push / PR 到 `main` 时自动触发：
-  1. 在 Linux 与 Windows 上校验版本号一致、从 `src/` 干净构建 `app/`，检查全部 JS 与 Python 语法。
-  2. 在无头 Chromium 中运行 `tests/smoke_ci.py`（涵盖模拟层、渲染层与控制面板）和 `tests/season.py`。
+  1. 在 Linux 与 Windows 上校验版本号一致、从 `src/` 干净构建 `app/`，运行 `npm run test:unit` 单元测试，并检查全部 JS 与 Python 语法。
+  2. 在无头 Chromium 中运行 `tests/ci/smoke_ci.py`（涵盖模拟层、渲染层与控制面板）和 `tests/ci/season.py`。
 - **三平台自动 Release（`.github/workflows/release.yml`）**：推送形如 `v5.2.0` 的 Git Tag 时自动触发：
   1. 校验 Tag 版本号与 `package.json` / `src/package.json` 一致，并通过冒烟测试门限。
   2. 在 `macos-latest`（arm64）、`windows-latest`（x64）、`ubuntu-latest`（x64）上并行打包，生成对应 `.zip` 与 `SHA256SUMS.txt`。
