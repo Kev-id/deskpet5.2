@@ -11,6 +11,8 @@ with sync_playwright() as p:
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.add_init_script("""
         window.handlers={};
+        window.pending=[];
+        window.requestAnimationFrame=fn=>pending.push(fn);
         window.deskIO={on:(name,fn)=>handlers[name]=fn,send(){}};
     """)
     page.goto((ROOT / "app/world-view.html").as_uri())
@@ -60,6 +62,46 @@ with sync_playwright() as p:
         check(uploads===2,'slope did not refresh');
         frame({w0:''});
         check(hidden('wa'),'winter exit');
+        // Same DOM node must survive bee motion and changing wing phase.
+        let time=1000;
+        const send=data=>{
+          handlers.frame(data);
+          time+=50;
+          for(const f of pending.splice(0))f(time);
+        };
+        const bee=i=>'<use href="#bee_f'+i+'" transform="translate('+i+' 10)"/>';
+        send({be:bee(0)});
+        const node=el('be').firstChild;
+        send({be:bee(1)});
+        check(el('be').firstChild===node&&node.getAttribute('href')==='#bee_f1','bee diff');
+        const plant={id:5,sn:1,x:450,y:720,gy:720,rt:0,sx:1,sy:1,ox:0,oy:0,al:1,
+          o:{kind:'cabbage',px:100,t:1,b:1,boltH:2.2,w:.18,seed:7}};
+        const pixels=id=>{
+          const e=el(id);
+          return e.getContext('2d').getImageData(0,0,e.width,e.height).data.some(Boolean);
+        };
+        send({pl:[plant]});
+        check(el('cv').height===320&&pixels('cv'),'tall plant band');
+        plant.o.wall=-1;plant.y=300;
+        send({pl:[plant]});
+        check(el('cv').height===720&&pixels('cv'),'wall crop');
+        plant.o.wall=0;plant.y=720;plant.o.b=0;plant.o.w=0;
+        plant.o.bites={1:[[.5,.2,.05]],2:[[.6,.2,.04]]};
+        send({pl:[plant]});
+        check(el('cv').height===192&&pixels('cv'),'bite scratch or stale clip');
+        plant.fr=1;plant.y=220;plant.o.kind='lettuce';
+        send({pl:[plant]});
+        check(el('cv').height===720&&pixels('cv'),'airborne lettuce');
+        send({pl:[]});
+        check(hidden('cv'),'plant release');
+        for(let n=0;n<2;n++){
+          const stage=el('rst');
+          Object.assign(stage.style,{display:'',width:'640px',height:'520px'});
+          Rite.begin(640,'芽'); Rite.render(1); Rite.render(1);
+          check(el('rcw').querySelector('.head'),'ceremony crow');
+          Rite.end();
+          check(el('rpl').width===1&&el('rtw').width===1&&!el('rcw').firstChild,'ceremony release');
+        }
         const field=window.__fd;
         const enter=(k,sid,w=960)=>{
           const v={gc:{s:[0,720,w],k,sid,ph:'on',pc:1},gb:JSON.stringify({k,deal:[]}),pl:[],sd:[]};
@@ -70,6 +112,11 @@ with sync_playwright() as p:
         enter('spring',1);
         enter('summer',2);
         field._.EV.grow();
+        field._.Turf.full();field._.show();
+        for(const id of ['g_fa','g_fd'])check(el(id).height===64&&pixels(id),id+' grass strip');
+        check(hidden('g_fb'),'wildflowers absent');
+        field._.EV.leafs({n:1});field._.show();
+        check(el('g_fd').height===560&&el('g_fa').height===300,'airborne leaves');
         enter('autumn',3);
         field._.EV.fire({x:310,soon:true});
         field._.tick(.05);
@@ -88,7 +135,22 @@ with sync_playwright() as p:
         check(field._.act&&field._.Flame.ok===webgl,'reignite');
         enter('autumn',3,800);
         check(!field._.act&&!field._.Flame.ok&&hidden('g_fc'),'resize');
+        const {Butt,Hay,Fall}=field._;
+        const bale=Hay.mk(350,520);
+        bale.sl=1;
+        const leaf=Fall.add(500,554,{st:'lie',ly:1});
+        Butt.toss(250,1);
+        Butt.step(.05,.05);
+        field._.show();
+        check(Butt.active&&pixels('g_fd')&&bale.cv,'autumn overlay');
+        const stable=bale.cv;
+        field._.show();
+        check(stable===bale.cv,'idle sheaf was rebaked');
+        leaf.st='fly';leaf.y=260;
+        field._.show();
+        check(el('g_fd').height===560,'leaf launch crop');
         field.apply({gc:null},{});
+        check(!Butt.active&&!Hay.L.length&&!Fall.L.length,'autumn objects retained');
         check(!field._.Flame.ok,'leaked WebGL state');
         for(const id of ['g_fa','g_fb','g_fc','g_fd'])check(hidden(id),id+' after exit');
         return {uploads,webgl};
