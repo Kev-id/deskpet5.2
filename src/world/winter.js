@@ -47,11 +47,19 @@ function deep(){Y.c=1;Y.fa=1;Y.snows=1;Y.cw=min(Y.cw,30);const n=scr.length;for(
 // 地上的种子埋进雪里；一颗没有也埋几颗，开春才有东西发芽
 function bury(w,i){const L=seeds.filter(s=>s.sc===i&&s.stuck&&!s.wall&&!s.end&&!s.gone);for(const s of L)s.gone=1;const X=[];if(Hide.H.on&&!Hide.Hl.fade&&Hide.Hl.sc===i){X.push(Hide.Hl.x);Hide.clear()}for(const s of L)if(X.every(x=>abs(x-s.x)>34))X.push(s.x);const n=3+(Math.random()*3|0);for(let k=0;k<60&&X.length<n;k++){const x=rnd(40,ww-40);if(X.every(v=>abs(v-x)>46))X.push(x)}Win.seeds=X.map(x=>({x,st:0,s:Math.random()}));}
 function unfreeze(p){p.fz=0;p.list=[];p.rel=0;p.air=0;p.rm=0;if(p.b>0){p.b=1;p.t=1;p.h=1;p.mat=p.blo=p.rip=1;p.w=.87}else{p.mode='dead';p.w=.87}if(p.w0!=null&&Y&&Y.c1<.45){p.w=max(p.w0,.02);if(p.mode=='dead')p.ns=1}}
+// WS is not the only owner. The active display aliases and the last hit
+// can otherwise retain the complete winter scene until another winter.
+function releaseScenes(){
+ WS=[];
+ Snow=Man=Ice=Win=Tc=Fr=Hw=undefined;
+ hwin=drag=lj=bl=todo=pool=Y=null;
+ cap=on=lift=nap=0
+}
 function finish(){each((w,i)=>{// 剩下的种子、没用掉的发芽点，变回平常的种子一起抽签
   const X=[...Win.seeds.filter(s=>!s.st).map(s=>s.x),...Win.poops.filter(p=>p.sow).slice(-3).map(p=>p.x)];for(const x of X)seeds.push({sc:i,x,y:GY,l:Math.random()<.4,stuck:1,wall:0,age:0,r:0,ph:rnd(0,6)});
   const s=Win.sprout;if(s&&!s.dead&&PM.alive(i)<2){const p=PM.mk({kind:'cabbage',t:.16});p.sc=i;PM.setGround(p,s.x);plants.push(p);log('熬过冬天的塔菜，接着长')}
   if(hiveW()===w)hiveOut(w);for(const b of Win.shells())if(sn.st=='gone'&&E.snail){wakeSnail();break}});
- if(seeds.length)batch++;for(const p of plants)if(p.fz)unfreeze(p);if(!me.out&&cap){if(C.m!='b'){WinAct.stop();if(!job||!job.pl){halt();clean();me.y=GY}}}poolOff();WinAct.stop();lift=0;cap=0;on=0;WS=[];Y=null;drag=null;C.poopAt=clk+rnd(120,240);C.big=clk;log('冬天过去了')}
+ if(seeds.length)batch++;for(const p of plants)if(p.fz)unfreeze(p);if(!me.out&&cap){if(C.m!='b'){WinAct.stop();if(!job||!job.pl){halt();clean();me.y=GY}}}poolOff();WinAct.stop();releaseScenes();C.poopAt=clk+rnd(120,240);C.big=clk;log('冬天过去了')}
 // ---------- 下雪的安排 ----------
 const snowing=()=>WS.some(w=>w&&w.Snow.S);
 function snowOn(o={}){const all1=o.all??(!Y.snows||(QW.snow?Dist.pick(QW.snow)==1:pick(30))),q=WS[0].Snow.roll(),life=o.life||dz('snowl',180,360),i0=o.sc??Math.random()*scr.length|0;each((w,i)=>{if(all1)Snow.start({kind:'all',size:Y.snows?q.size:max(.45,q.size),life:Y.snows?life:max(280,life)});else if(i===i0){Snow.start({kind:pick(60)?'drift':'pop',size:q.size,wide:min(q.wide,ww/50*.95),puff:q.puff,life})}});
@@ -176,7 +184,7 @@ function load(o,P0){if(Se.k!=='winter')return;if(Bz.N)Bz.N.hold=0;on=1;cap=me.ou
  if(o.hive&&Bz.N&&['live','new'].includes(Bz.N.st)&&!['gone','open'].includes(o.hive.st)){holdHive();const n=Hw.n,k=cl(+o.hive.k||0);if(o.hive.st=='shut'||o.hive.st=='gnaw'){Hw.set(k);if(Se.ph=='out')Hw.gnaw();Hw.step(.001,1);const t=Hw.n.t1;t.fr=1;t.k=1;for(const q of t.ic)q.g=.7}else{Hw.start();if(n.st=='work'){n.ex=max(.5,min(2,+o.hive.ex||1));n.t=max(0,+o.hive.t||0);n.L.forEach((p,j)=>p.k=j<k*n.L.length?1:0);n.dirty=1}}}use(0)}
 return{step,crow,poke,hit,down,up,data,save,load,think,warm,spring,snowOn,finish,get on(){return on},get cap(){return on&&cap},get Y(){return Y},get pool(){return pool},
  set thick(k){if(!THICK[k])return;thick=k;each(()=>Snow.conf({thick:THICK[k]}))},get thick(){return thick},
- reset(){if(on){poolOff();for(const p of plants)p.fz=0}on=0;cap=0;WS=[];Y=null;drag=null;lift=0;nap=0;todo=null;WinAct.stop()},
- drop(){drag=null;nap=0;todo=null;poolOff();WinAct.stop();lift=0},
+ reset(){if(on){poolOff();for(const p of plants)p.fz=0}WinAct.stop();releaseScenes()},
+ drop(){poolOff();WinAct.stop();releaseScenes()},
  can:k=>{if(!on||resting)return false;const i=me.out?0:me.sc,f0=F;use(i);const h=!me.out&&cap&&C.m=='w';let r=false;switch(k){case'deep':r=Se.ph=='in'||Se.ph=='on'&&!Y.snows;break;case'snow':r=Se.ph=='on'&&!snowing();break;case'stop':r=snowing();break;case'spring':r=Se.ph=='on'&&WS.some(w=>w.Ice.list.length<2);break;case'man':r=Se.ph=='on'&&Y.snows>0&&WS.some(w=>!w.Man.m&&!w.Man.co);break;case'sweep':r=WS.some(w=>w.Man.m&&w.Man.m.free);break;case'go':r=h&&!WinAct.on;break;case'come':r=E.crow&&me.out&&!seq.length&&Se.ph!='out';break;case'dig':r=h&&Win.live().length>0;break;case'wman':r=h&&!!Man.m&&!!Man.m.free;break;case'shell':r=h&&Win.shells().length>0;break;case'warm':r=h&&!!warm();break;case'ice':r=h&&!!IceAct.onIce();break;case'wall':r=h&&wallOK();break;default:r=h}use(f0);return r},
  do(k){const go=k=>{todo=k;if(WinAct.on){if(job&&job.pl)seq=[];else{job=null;seq=land1()}}else if(WinAct.sleepy&&Zz.st>=3)WinAct.poke();else if(job&&!job.pl&&snap&&!snap.off&&GY-snap.p[1]<lift+14){me.x=inW(snap.p[0]);me.y=GY;job=null;seq=[];clean()}else seq=seq.slice(0,0)};switch(k){case'deep':Se.skip();if(!Y.on1){Y.on1=1;Y.spr=[rnd(.2,.6)*Se.left]}deep();Y.nx=8;break;case'snow':snowOn();break;case'stop':each(()=>Snow.stop());break;case'spring':spring(1);break;case'man':{const i=WS.findIndex((w,i)=>!w.Man.m&&(me.out||i===me.sc))>=0?WS.findIndex((w,i)=>!w.Man.m&&(me.out||i===me.sc)):WS.findIndex(w=>!w.Man.m);use(i);WS[i].manOn=1;manCome(WS[i]);break}case'sweep':each(()=>{if(Man.m)Man.do('sweep')});break;case'come':come();break;case'wman':go('man');break;case'warm':go(clk>C.bathAt+300?'bath':'drink');break;case'ice':go(['glide','peck','slip'][Math.random()*3|0]);break;default:go(k)}}}})();

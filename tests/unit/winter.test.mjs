@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import host from '../../src/world/sim-host.js';
@@ -15,6 +17,33 @@ function winter(width = 1536) {
   world.WS[0].Ice.clear();
   return world;
 }
+
+test('breaking balls and changing seasons release the old objects while the world is live', () => {
+  const script = fileURLToPath(new URL('../soak/winter-retention.mjs', import.meta.url));
+  execFileSync(process.execPath, ['--expose-gc', script], { timeout: 30000 });
+});
+
+test('display hotplug, redraw and winter save/load rebuild independent snapshots', () => {
+  const w = winter();
+  w.WS[0].Man.now(520, 3);
+  w.WS[0].Snow.shell(210, 730);
+  const first = w.frame()[1];
+  const screen = w.get().scr[0];
+  w.screens([screen, { ...screen, id: 2, primary: false, x0: 1536, x1: 3456,
+    b: { ...screen.b, x: 1536, width: 1920 } }]);
+  const pair = w.frame();
+  assert.ok(pair[1].w1.length < pair[2].w1.length);
+  assert.equal(w.WS[0].Man.m.rs.length, 3);
+  assert.ok(w.WS[0].Win.shells().length);
+  w.screens([screen]);
+  const save = JSON.parse(JSON.stringify(w.save()));
+  assert.ok(w.load(save));
+  w.redraw();
+  assert.equal(w.frame()[1].w1.length, first.w1.length);
+  w.Se.call('spring');
+  w.run(.04, false);
+  assert.equal(w.frame()[1].w0, '');
+});
 
 test('flake records retain CSV precision, negative positions and large coordinates', () => {
   for (const width of [1536, 5120]) {
