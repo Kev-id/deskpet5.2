@@ -17,7 +17,7 @@ function bands(){
  HT.fa=act||bow||Fall.L.length?HA:grass;
  HT.fb=Wild.L.length?HB:0;
  HT.fd=act||bow||Sr.active||Hay.L.length||Hay.particles||Fall.L.length||WM||
-   SH.length||EM.length||Butt.L.length||Butt.SM.length||Wild.SD.length?H:grass;
+   SH.length||EM.length||Butt.active||Wild.SD.length?H:grass;
  const L=(S.x0-O.x)*Z,B=(S.gy-O.y)*Z;
  for(const i of ['fa','fb','fd']){
    if(HT[i])RenderBudget.place(el[i],L,B-HT[i]*Z,S.w*Z,HT[i]*Z,dq);
@@ -37,6 +37,7 @@ function size(){
  Wild.scale(dq*Z<1.2?2:dq*Z<2.2?3:4.5)
 }
 function releaseFire(){
+ BL=[];need=0;
  Flame.dispose();
  if(glOK)glOK=null;
  RenderBudget.hide(el.fc,sc,fu)
@@ -178,7 +179,7 @@ function tick(d){t+=d;const pc=C.pc||1;for(const o of later)o.t-=d;{const L=late
  if(C.sn&&abs(C.sn[3])>40){for(const h of HS)if(!h.out&&!h.air&&!h.perch&&abs(h.x-C.sn[0])<60&&(h.x-C.sn[0])*C.sn[3]>0)h.flee(C.sn[0]);Fall.kick(C.sn[0]+8*sign(C.sn[3]),12,140*sign(C.sn[3]))}
  if(C.cr&&C.cr[1]<30)for(const h of HS)if(!h.out&&!h.air&&!h.mark&&!h.perch&&!h.held&&abs(h.x-C.cr[0])<50)h.flee(C.cr[0]);
  if(C.hd){const h=HS.find(h=>h.id==C.hd[0]);if(h&&!h.out)h.hold({x:C.hd[1],y:H-C.hd[2],a:C.hd[3],z:C.hd[4]})}
- if(Hay.L.length){Hay.step(d,t);crush(d)}else if(FL.length||SH.length)crush(d);if(Butt.L.length||Butt.SM.length)Butt.step(d,t);
+ if(Hay.L.length){Hay.step(d,t);crush(d)}else if(FL.length||SH.length)crush(d);if(Butt.active)Butt.step(d,t);
  for(const b of Butt.L){const m=Butt.mid(b);if(b.lit&&isRain(m[0])>.12){b.lit=0;b.sm=0}if(b.sm>0&&!b.done){wake();Burn.smoulder(m[0],min(.95,b.sm));if(b.sm>=.9){b.done=1;if(lit(m[0],max(2,H-m[1]-3),9)||fireAt(m[0]))after(1.2,()=>b.out=1);b.lit=0}}if(!b.out&&b.hit&&!b.done&&act){const c=Burn.any&&Burn.cell(cl(m[0],0,W-1),cl(H-m[1],0,Burn.TOP-1));if(c&&(c.e>.1||Burn.heat(m[0])>.3&&H-m[1]<200)){b.out=1;b.lit=0;Burn.puff(m[0],max(2,H-m[1]),.8)}}}
  if(smX){smX.t+=d;wake();Burn.smoulder(smX.x,min(.95,smX.t/10));if(smX.t>9.5){fireAt(smX.x);smX=null}}
  if(act){if(Rain.R||Rain.P)Burn.water(isRain,pond,d);Burn.K.wind=cl(wT+(wind(W/2,t)-wT)*.6,-.7,.7);const n0=Burn.live;Burn.step(d);if(n0&&!Burn.live)say('fireout',{rain:Rain.R?1:0});if(Burn.live)embers(d)}if(EM.length)emStep(d);leaves(d);if(autumn()||Fall.L.length){Fall.step(d,t,min(pc,2));for(const l of Fall.L)if(l.al<=0||l.x<-30||l.x>W+30){if(!l.sent&&(l.x<-30||l.x>W+30)&&!l.fire&&l.al>.3){l.sent=1;say('leaf',{s:l.x<0?-1:1,h:round(H-l.y),vx:round(l.vx),k:l.k,c:l.c})}}}
@@ -207,10 +208,13 @@ function show(){
  const g=act?sg:c;if(act){const r=el.fc.r;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,sc.width,sc.height);g.setTransform(r,0,0,r,0,0)}
  for(const q of Hay.L)Hay.draw(q.rd||!act?g:c,q);if(!act)for(const l of Fall.L)if(l.ly&&low(l))Fall.draw(c,l);if(WM){c.save();c.beginPath();c.rect(0,0,W,H-min(2.4,WM.k*2.4)*(WM.t>6?1:0));c.clip();Fall.draw(c,WM.l);c.restore()}
  if(front&&!noGrass)Turf.draw(g,1);if(act){if(glOK)Flame.show(t,Burn.pack(),sc,[0,0,W,H]);else{c.save();c.beginPath();for(let x=0;x<W+3;x+=3)c.rect(x-.2,H*Burn.burnt(x),3.4,H);c.clip();c.drawImage(sc,0,0,W,H);c.restore();Burn.spots((x,y,e)=>{c.fillStyle=`rgba(255,${110+60*Math.random()|0},40,${.35*e})`;c.fillRect(x-2,H-y-6*Math.random()-3,4,7)})}}
- for(const l of Fall.L)if(l.ly&&l.st!='drag'&&(act||!low(l)))tintLeaf(c,l);Hay.dusts(c);shards(c);for(const q of Butt.L)Butt.draw(c,q,t);if(Butt.L.length||Butt.SM.length){Butt.sparks(c);Butt.smoke(c,false)}drawEm(c);Wild.seeds(c);if(bow)Sr.mist(c,H,bow,.26*n);Sr.draw(c,H,litAt);
+ for(const l of Fall.L)if(l.ly&&l.st!='drag'&&(act||!low(l)))tintLeaf(c,l);Hay.dusts(c);shards(c);for(const q of Butt.L)Butt.draw(c,q,t);if(Butt.active){Butt.sparks(c);Butt.smoke(c,false)}drawEm(c);Wild.seeds(c);if(bow)Sr.mist(c,H,bow,.26*n);Sr.draw(c,H,litAt);
 }
 // ---------- 换季 ----------
-function clear(){bk0='';lastReport=null;close=0;k='';on=0;HS=[];FL=[];SH=[];EM=[];bees=[];later=[];WM=null;bow=null;smX=null;ign=0;Fall.clear();Hay.wipe();Butt.L.length=0;Butt.SM.length=0;Wild.clear();Turf.release();Turf.autumn=0;Wild.autumn={on:0};Turf.fade=0;CB.clear();LF.clear();act=0;ashed=0;tint=0;noGrass=0;drag=null;over='';Rain.K.clean=0;Rain.K.top=null;Rain.K.sun=null;Sr.clear();hide()}
+function clear(){
+ VG=[];FO=[];LMP=[];G=[];vT=0;wetK=0;rain0=lastP=null;
+ HOT.clear();squash.clear();
+ bk0='';lastReport=null;close=0;k='';on=0;HS=[];FL=[];SH=[];EM=[];bees=[];later=[];WM=null;bow=null;smX=null;ign=0;Fall.clear();Hay.wipe();Butt.wipe();Wild.clear();Turf.release();Turf.dry();Turf.autumn=0;Wild.autumn={on:0};Turf.fade=0;CB.clear();LF.clear();act=0;ashed=0;tint=0;noGrass=0;drag=null;over='';Rain.K.clean=0;Rain.K.top=null;Rain.K.sun=null;Sr.clear();hide()}
 const base=()=>{Turf.init(W,H);Wild.init(W,H);Fall.init(W,H);Hay.init(W,H);Butt.init(W,H);for(const h of HS)h.init(W,H);Burn.init(W,Math.ceil(H/3)*3)};
 function enter(){const o=P||{},pk=k,nk=C.k,keep=nk=='autumn'&&pk=='summer'&&on&&!close;sid=C.sid;if(!keep){if(k||close)clear();base();extra=0}k=nk;close=0;on=1;extra=0;HOT.clear();squash.clear();const b=o.blob;
  if(nk=='autumn'){Turf.autumn=1;Turf.K.wither=o.wither||1500;Wild.autumn={on:1,T:Turf.K.wither,deep:pond};Burn.K.keep=100;Burn.K.fade=200;if(!keep&&!(b&&b.gr)){noGrass=1;Turf.bare();for(const q of Turf.T)q.rk=9}}else{Turf.autumn=0;Wild.autumn={on:0}}
@@ -227,7 +231,7 @@ function restore(b){if(b.v!==1)return;const f=W/(b.w||W);if(k=='summer'||k=='aut
   for(const q of b.hay||[]){if(!isFinite(q.x+q.y))continue;let h;const x=cl(q.x*f,10,W-10);if(q.k=='s'){h=Hay.mk(x,H-q.y,q.m||'roll',{th:+q.a||0});Hay.place(h,x,H-q.y,+q.a||0);if(!q.b){h.on=0;h.st=[]}else h.loose=q.l}else{h=Hay.mkB(q.k=='round'?'round':'square',x,H-q.y,q.m||'roll',{th:+q.a||0});if(q.R>5)h.R=q.R;if(q.W>5)h.w=q.W;if(q.H>5)h.h=q.H;Hay.hull(h);if(!q.b){h.body=0;h.on=0;h.cr=1}else h.loose=q.l}
    const L=dec(q.s);for(let i=0;i+8<L.length;i+=9){const p=[0,2,4,6].map(j=>[L[i+j]*f,H-L[i+j+1],L[i+j]*f,H-L[i+j+1]]);if(p.some(v=>!isFinite(v[0]+v[1])))continue;h.st.push(Hay.lay(p,L[i+8]|0,H))}h.hit=1;h.age=9;h.sl=.8;h.fly=0;h.x0=h.x}for(const h of Hay.L)if(!h.st.length&&!h.body)h.out=1}}
 // ---------- 出了什么事 ----------
-const EV={hay:o=>heave(o),many:o=>{for(let i=0;i<(o.n||10);i++)after(i*.55,()=>heave({kind:any(['round','square','sheaf'])}))},butt(o){const L=Hay.L.filter(b=>!b.out&&b.rd),x=o.at=='hay'&&L.length?any(L).x:o.x??rnd(40,W-40);const b=Butt.toss(cl(x,20,W-20),null,o.at=='hay'?{y:H-Hay.topAt(x)-4}:{});b.tx=x},fire(o){if(k=='summer'||!noGrass&&!o.soon&&Turf.T.some(q=>q.g>.3&&!(q.dy>.8))){ign=3.6;ignX=o.x??null;return}if(!fireAt(o.x??W*rnd(.3,.7)))for(let x=30;x<W;x+=14)if((gTop(x)>2||Hay.topAt(x)>2)&&fireAt(x))break},smoulder:o=>{smX={x:o.x,t:0}},douse(){if(act)for(let x=0;x<W;x+=24)Burn.douse(x,15)},gust(o){gust(o.k||.8,o.d||1);if(o.n)Fall.gust(o.n,o.d||1)},leafs(o){for(let i=0;i<(o.n||4);i++)Fall.add(rnd(30,W-30),H-rnd(30,120))},leaf(o){const l=Fall.add(o.s<0?W+20:-20,H-cl(o.h,2,300),{vx:o.vx,k:o.k,c:o.c})},hopn:o=>setN(o.n),worm:wormGo,bee:o=>callBee(o.x),feed:o=>Turf.feed(o.x,o.r,o.to,o.rate||.02),bow:bowIn,still(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=o.v;h.still(o.v)}},miss(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;if(h.held)h.free(o.x);else h.fly1(o.x)}},eaten(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;kill(h)}},nib(){const h=HS.find(h=>!h.out&&!h.air&&!h.perch);if(h)h.doit('cabbage')},grow(){Turf.C=1;for(const o of Turf.T)o.g=max(o.g,.6);for(const p of Wild.L)if(p.t<270)for(let i=0;i<60;i++)Wild.step(1,0,()=>0,5)},deal(o){P={...P,deal:o.L};plantDeal(o.L,o.age||0)},puff(){for(const p of Wild.L)for(const s of p.S)if(p.k=='dandelion'&&(s.st=='puff'||s.st=='clock')){Wild.burst(s)}gust(.62,1)},kick:o=>Turf.kick(o.x,o.r,o.v),ashes(o){for(let i=0;i<3;i++)EM.push({g:1,a:1,x:o.x+rnd(-4,4),y:H-rnd(1,5),vx:o.d*rnd(20,110),vy:-rnd(30,120),t:0,T:rnd(1,2),p:rnd(0,6),s:rnd(.6,1.4),c:Math.random()<.5?'#d8d4cc':'#3a3532'})},spread(o){lit(o.s<0?W-8:8,4,12)||fireAt(o.s<0?W-20:20)}};
+const EV={hay:o=>heave(o),many:o=>{for(let i=0;i<(o.n||10);i++)after(i*.55,()=>heave({kind:any(['round','square','sheaf'])}))},butt(o){const L=Hay.L.filter(b=>!b.out&&b.rd),x=o.at=='hay'&&L.length?any(L).x:o.x??rnd(40,W-40);const b=Butt.toss(cl(x,20,W-20),null,o.at=='hay'?{y:H-Hay.topAt(x)-4}:{});b.tx=x},fire(o){if(k=='summer'||!noGrass&&!o.soon&&Turf.T.some(q=>q.g>.3&&!(q.dy>.8))){ign=3.6;ignX=o.x??null;return}if(!fireAt(o.x??W*rnd(.3,.7)))for(let x=30;x<W;x+=14)if((gTop(x)>2||Hay.topAt(x)>2)&&fireAt(x))break},smoulder:o=>{smX={x:o.x,t:0}},douse(){if(act)for(let x=0;x<W;x+=24)Burn.douse(x,15)},gust(o){gust(o.k||.8,o.d||1);if(o.n)Fall.gust(o.n,o.d||1)},leafs(o){for(let i=0;i<min(Fall.K.max+4,o.n||4);i++)Fall.add(rnd(30,W-30),H-rnd(30,120))},leaf(o){const l=Fall.add(o.s<0?W+20:-20,H-cl(o.h,2,300),{vx:o.vx,k:o.k,c:o.c})},hopn:o=>setN(o.n),worm:wormGo,bee:o=>callBee(o.x),feed:o=>Turf.feed(o.x,o.r,o.to,o.rate||.02),bow:bowIn,still(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=o.v;h.still(o.v)}},miss(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;if(h.held)h.free(o.x);else h.fly1(o.x)}},eaten(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;kill(h)}},nib(){const h=HS.find(h=>!h.out&&!h.air&&!h.perch);if(h)h.doit('cabbage')},grow(){Turf.C=1;for(const o of Turf.T)o.g=max(o.g,.6);for(const p of Wild.L)if(p.t<270)for(let i=0;i<60;i++)Wild.step(1,0,()=>0,5)},deal(o){P={...P,deal:o.L};plantDeal(o.L,o.age||0)},puff(){for(const p of Wild.L)for(const s of p.S)if(p.k=='dandelion'&&(s.st=='puff'||s.st=='clock')){Wild.burst(s)}gust(.62,1)},kick:o=>Turf.kick(o.x,o.r,o.v),ashes(o){for(let i=0;i<3;i++)EM.push({g:1,a:1,x:o.x+rnd(-4,4),y:H-rnd(1,5),vx:o.d*rnd(20,110),vy:-rnd(30,120),t:0,T:rnd(1,2),p:rnd(0,6),s:rnd(.6,1.4),c:Math.random()<.5?'#d8d4cc':'#3a3532'})},spread(o){lit(o.s<0?W-8:8,4,12)||fireAt(o.s<0?W-20:20)}};
 function apply(d,V0){V=V0;if('gb'in d){P=d.gb?JSON.parse(d.gb):null}if('gc'in d)C=d.gc||null;if(!C){if(k||on)clear();S=null;W=0;return}
  const w=C.s;if(!S||S.x0!==w[0]||S.gy!==w[1]||S.w!==w[2]){const nw=!S||S.w!==w[2];S={x0:w[0],gy:w[1],w:w[2]};W=S.w;if(nw&&on){clear();sid=-1}else if(on)size()}
  if(GREEN[C.k]){if(sid!==C.sid||!on)enter()}else if(k&&!close){close=CLT=C.k=='winter'?90:2}else if(!k&&on)clear();
