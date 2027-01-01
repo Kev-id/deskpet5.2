@@ -49,7 +49,9 @@ function createWorld({ panelCtrl, login, commonMenu }) {
   function syncThrottling() {
     const throttle = hidden || rest || powerState.suspended;
     for (const o of views.values()) {
-      if (!o.win.isDestroyed()) o.win.webContents.setBackgroundThrottling(throttle);
+      if (o.win.isDestroyed()) continue;
+      o.win.webContents.setBackgroundThrottling(throttle);
+      if (o.ready) o.win.webContents.send('w-suspended', powerState.suspended);
     }
   }
 

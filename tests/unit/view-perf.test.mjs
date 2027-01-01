@@ -120,4 +120,14 @@ test('createFrameScheduler caps frame rate and stops rAF when idle', () => {
   assert.equal(steps, 2);
   queued(171);
   assert.equal(steps, 3);
+  sched.wake();
+  sched.suspend(true);
+  queued(200);
+  sched.wake();
+  assert.equal(sched.isScheduled(), false);
+  assert.equal(steps, 3);
+  sched.suspend(false);
+  assert.equal(sched.isScheduled(), true);
+  queued(220);
+  assert.equal(steps, 4);
 });

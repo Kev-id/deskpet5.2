@@ -91,10 +91,12 @@ const ViewPerf = (() => {
     const raf = opts.raf || (fn => requestAnimationFrame(fn));
     const nowFn = opts.now || (() => performance.now());
     let scheduled = false;
+    let suspended = false;
     let lastRun = 0;
 
     function tick(ts) {
       scheduled = false;
+      if (suspended) return;
       const now = ts || nowFn();
       if (lastRun && now - lastRun < minIntervalMs) {
         wake();
@@ -107,12 +109,19 @@ const ViewPerf = (() => {
     }
 
     function wake() {
-      if (scheduled) return;
+      if (scheduled || suspended) return;
       scheduled = true;
       raf(tick);
     }
 
-    return { wake, isScheduled: () => scheduled };
+    function suspend(value) {
+      if (suspended === value) return;
+      suspended = value;
+      lastRun = 0;
+      if (!suspended) wake();
+    }
+
+    return { wake, suspend, isScheduled: () => scheduled };
   }
 
   return { createDomDiff, createKeyCache, createFrameScheduler };
