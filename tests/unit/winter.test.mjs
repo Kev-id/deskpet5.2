@@ -45,6 +45,19 @@ test('display hotplug, redraw and winter save/load rebuild independent snapshots
   assert.equal(w.frame()[1].w0, '');
 });
 
+test('a queued winter crow arrival survives a spring switch before the first tick', () => {
+  const w = winter();
+  const save = JSON.parse(JSON.stringify(w.save()));
+  save.crow = true;
+  save.E.crow = 1;
+  assert.ok(w.load(save));
+  assert.ok(w.Wn.on);
+  w.Se.call('spring');
+  w.run(.04, false);
+  assert.equal(w.WS.length, 0);
+  assert.ok(w.save().crow);
+});
+
 test('flake records retain CSV precision, negative positions and large coordinates', () => {
   for (const width of [1536, 5120]) {
     const { Snow } = winter(width).WS[0];

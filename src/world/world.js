@@ -169,7 +169,17 @@ const snTx=()=>({hide:'蜗牛的壳从边上冒出来',out:'蜗牛探出头来',
 // ---------- 乌鸦的打算 ----------
 function arrive0(){me.out=0;C.m='w';job=null;C.stay=Gn.stay();C.big=clk-rnd(60,150);C.napAt=0;C.fromBath=-1e9;C.poopAt=clk+rnd(120,240);C.meetAt=clk+rnd(15,90);C.rolled=-1;C.eat=null;C.rest=0;cur={...UP};snap=null;bl0=null;V.still=0}
 const enter=(x,f,sc)=>{me.sc=sc??me.sc;use(me.sc);arrive0();let d=f||(x>ww/2?-1:1);if(!f&&!outer(-d))d=-d;face=d;if(outer(-d)){me.x=d>0?-80:ww+80;me.y=Math.max(60,hh*.2)}else{me.x=inW(x-d*300);me.y=-90}return wrapF(fly(x,GY,'in'),'乌鸦飞来了')};
-function arrive(sc,x){if(!me.out||Wn.on||Gn.noCrow())return;const j=sc??(Math.random()*scr.length|0);seq=[()=>{use(j);return enter(x??rnd(ww*.2,ww*.8),0,j)}]}
+// Save/load can queue an arrival before the next season or display change.
+function queueArrival(sc,x){
+ const id=scr[sc].id;
+ seq=[()=>{
+   const j=Math.max(0,scr.findIndex(s=>s.id===id));
+   use(j);
+   if(Wn.on&&x==null)return Wn.land(j);
+   return enter(x??rnd(ww*.2,ww*.8),0,j)
+ }]
+}
+function arrive(sc,x){if(!me.out||Wn.on||Gn.noCrow())return;queueArrival(sc??(Math.random()*scr.length|0),x)}
 // 飞到另一块屏幕
 const goScreen=(j,x)=>j===me.sc?[]:[()=>{const a=scr[me.sc],b=scr[j],x1=(x??rnd(b.w*.2,b.w*.8)),X=x1+b.x0-a.x0;return X>me.x!==face>0?flip(-face):null},()=>{const a=scr[me.sc],b=scr[j],x1=x??rnd(b.w*.2,b.w*.8),f=fly(x1+b.x0-a.x0,b.y0+b.h-a.y0),e=f.end;f.end=()=>{e.call(f);me.sc=j;me.x=x1;use(j);me.y=GY;snap=null;prv=from=null};return wrapF(f,'飞到另一块屏幕')}];
 const inRain=(i,x)=>Rn.at(i,x)>.04;

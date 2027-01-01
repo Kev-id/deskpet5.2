@@ -120,7 +120,8 @@ function think(){poolOff();WinAct.stop();me.y=GY;C.act='';
   const k=L[Math.random()*L.length|0];gap=clk+rnd(14,40);if(k){did[k]=(did[k]||0)+1;const P=PL[k]();if(P&&P.length){LOGS[k]&&log(LOGS[k]);return P}}}
  const r=Math.random();if(r<.45)return[()=>idle(rnd(2,4.5))];if(r<.75)return[()=>WinAct.look(['左右看看','歪头看看雪','听听动静'][Math.random()*3|0],Math.random()<.5?-1:1,rnd(1,1.7))];
  const x=inW(me.x+(Math.random()<.5?-1:1)*rnd(60,190));return[...goSide(x,x>=me.x?1:-1,'在雪上走走停停'),()=>idle(rnd(1,2.4))]}
-function come(sc){const j=sc??Math.random()*scr.length|0;use(j);did={};C.off=0;cnt('来');log('乌鸦飞来了');seq=[()=>{use(j);const B=[...Win.shells().map(b=>b.x),...(Win.sprout?[Win.sprout.x]:[]),...(Man.m?[Man.m.x]:[]),...Ice.list.map(p=>p.x)];let x=ww/2,b=-1;for(let k=0;k<14;k++){const q=rnd(ww*.12,ww*.88),g=min(...B.map(v=>abs(v-q)),999);if(g>b){b=g;x=q}if(g>70)break}const e=enter(inW(x),0,j);C.stay=rnd(240,480);wT=clk;gap=clk+rnd(4,14);C.poopAt=clk+rnd(60,200);WinAct.stop();return e}]}
+function come(sc){const j=sc??Math.random()*scr.length|0;use(j);did={};C.off=0;cnt('来');log('乌鸦飞来了');queueArrival(j)}
+function land(j){const B=[...Win.shells().map(b=>b.x),...(Win.sprout?[Win.sprout.x]:[]),...(Man.m?[Man.m.x]:[]),...Ice.list.map(p=>p.x)];let x=ww/2,b=-1;for(let k=0;k<14;k++){const q=rnd(ww*.12,ww*.88),g=min(...B.map(v=>abs(v-q)),999);if(g>b){b=g;x=q}if(g>70)break}const e=enter(inW(x),0,j);C.stay=rnd(240,480);wT=clk;gap=clk+rnd(4,14);C.poopAt=clk+rnd(60,200);WinAct.stop();return e}
 // 接手：等它把手上的事做完；一分半还没完就直接打断
 function takeOver(d){if(me.out&&!job&&!seq.length&&!C.tasks.length){cap=1;C.back=0;return true}Y.hold+=d;if(OC.pressed||OC.held)return false;
  if(C.m=='b')return false;if(!job&&!seq.length&&!me.wl||Y.hold>90&&!inAir()){if(Y.hold>90||me.wl)dropCrow(1);clean();if(EP)EP=null;cap=1}
@@ -182,7 +183,7 @@ function load(o,P0){if(Se.k!=='winter')return;if(Bz.N)Bz.N.hold=0;on=1;cap=me.ou
   Win.seeds=(q.se||[]).filter(isFinite).slice(0,9).map(x=>({x:cl(x)*ww,st:0,s:Math.random()}));Win.poops=(q.so||[]).slice(0,3).map(v=>({x:cl(v[0])*ww,sow:1,wait:+v[1]||60,al:0,t:99,m:1,v:0,d0:0,h:0,st:'thin',art:{w:12,t:9,j:[0,0,0,0,0,0,0,0],n:[],f:1}}));
   if(q.pl&&isFinite(q.pl.g+q.pl.hi+q.pl.wd))Win.sprout={...q.pl,x:cl(q.pl.x)*ww,b:0}});
  if(o.hive&&Bz.N&&['live','new'].includes(Bz.N.st)&&!['gone','open'].includes(o.hive.st)){holdHive();const n=Hw.n,k=cl(+o.hive.k||0);if(o.hive.st=='shut'||o.hive.st=='gnaw'){Hw.set(k);if(Se.ph=='out')Hw.gnaw();Hw.step(.001,1);const t=Hw.n.t1;t.fr=1;t.k=1;for(const q of t.ic)q.g=.7}else{Hw.start();if(n.st=='work'){n.ex=max(.5,min(2,+o.hive.ex||1));n.t=max(0,+o.hive.t||0);n.L.forEach((p,j)=>p.k=j<k*n.L.length?1:0);n.dirty=1}}}use(0)}
-return{step,crow,poke,hit,down,up,data,save,load,think,warm,spring,snowOn,finish,get on(){return on},get cap(){return on&&cap},get Y(){return Y},get pool(){return pool},
+return{step,crow,land,poke,hit,down,up,data,save,load,think,warm,spring,snowOn,finish,get on(){return on},get cap(){return on&&cap},get Y(){return Y},get pool(){return pool},
  set thick(k){if(!THICK[k])return;thick=k;each(()=>Snow.conf({thick:THICK[k]}))},get thick(){return thick},
  reset(){if(on){poolOff();for(const p of plants)p.fz=0}WinAct.stop();releaseScenes()},
  drop(){poolOff();WinAct.stop();releaseScenes()},
