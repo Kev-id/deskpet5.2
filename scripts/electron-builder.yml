@@ -44,6 +44,7 @@ nsis:
   artifactName: "${productName}-Setup-${version}-win-${arch}.${ext}"
 
 linux:
+  icon: assets/icons/icon.png
   category: Utility
   artifactName: "${productName}-${version}-linux-${arch}.${ext}"
   target:
