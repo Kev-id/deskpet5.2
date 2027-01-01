@@ -30,16 +30,26 @@ TRACE = """() => {
 }"""
 
 
-def sample(browser, folder, wet):
+def sample(browser, folder, scene):
     page = browser.new_page(viewport={"width": 1536, "height": 824})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.add_init_script(INIT)
-    page.goto((folder / "world-sim.html").as_uri())
-    trace = page.evaluate(TRACE)
-    page.goto((folder / "world-view.html").as_uri())
-    result = page.evaluate(HERE.joinpath("summer-view.js").read_text(encoding="utf-8"), [wet, trace])
+    trace = None
+    if scene in ("dry", "wet"):
+        page.goto((folder / "world-sim.html").as_uri())
+        trace = page.evaluate(TRACE)
+    if scene == "snail":
+        page.add_init_script("""
+            window.clock=0;
+            window.realNow=performance.now.bind(performance);
+            performance.now=()=>clock;
+            window.pet={onCursor:f=>handlers.cursor=f,onState:f=>handlers.state=f,
+              onPlace(){},onGoto(){},hover(){},menu(){},cross(){}};
+        """)
+    page.goto((folder / ("snail.html" if scene == "snail" else "world-view.html")).as_uri())
+    result = page.evaluate(HERE.joinpath("summer-view.js").read_text(encoding="utf-8"), [scene, trace])
     page.close()
     assert not errors, errors
     return result
@@ -49,7 +59,6 @@ with sync_playwright() as pw:
     chrome = pw.chromium.launch()
     print(chrome.version, flush=True)
     for path in sys.argv[1:] or [HERE.parents[1] / "app"]:
-        for rain in (False, True):
-            print(path, "wet" if rain else "dry",
-                  json.dumps(sample(chrome, Path(path).resolve(), rain)), flush=True)
+        for scene in ("dry", "wet", "autumn", "snail", "ceremony", "ignition"):
+            print(path, scene, json.dumps(sample(chrome, Path(path).resolve(), scene)), flush=True)
     chrome.close()
