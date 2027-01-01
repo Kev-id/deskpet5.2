@@ -1,0 +1,82 @@
+# AGENTS.md — Architecture & Contribution Guide
+
+This guide is written for both **human contributors** and **AI coding agents** working on **DeskPet 5.2**.
+
+## 1. Repository Map
+
+| Directory | Purpose | Edit Policy |
+| :--- | :--- | :--- |
+| `src/main/` | Electron main process (CommonJS), split by responsibility | Primary source — edit directly |
+| `src/panel/` | Control panel renderer (HTML, preload, icons, luck schema/editor, pages, router) | Primary source — edit directly |
+| `src/world/` | World simulation (`world.js`, `sim-io.js`, `winter.js`, `green.js`, `plants.js`) and renderer (`view.js`, `field.js`, `winview.js`) | Primary source — edit directly |
+| `src/snail/` | Standalone tea-snail pet renderer (`snail.html`, `snail-pet.js`, `snail-preload.js`) | Primary source — edit directly |
+| `src/shared/` | Shared logic (`table.js`, `dist.js`) and static assets (`font.css`, `tray.png`, `sundefs.svg`) | Primary source — edit directly |
+| `src/parts/` | Atomic ecosystem/season modules assembled by `src/build.py` into `app/world-sim.js` and `app/world-view.js` | Primary source — keep changes localized |
+| `scripts/` | Cross-platform build (`build.mjs`), dev run (`start.mjs`), packaging (`pack.mjs`), and shell wrappers | Tooling — keep single source of truth in `.mjs` |
+| `tests/` | Playwright & Electron tests (`smoke_ci.py` is the fast PR gate; `season.py` validates season clock & saves) | Add/update tests when changing behavior |
+| `assets/` | App icons (`icons/`), banner (`images/banner.jpg`), macOS plist extension (`macos/`) | Static assets only |
+| `docs/` | Design rules (`总表-冬天.md`) and development handoff notes (`HANDOFF.md`, `TODO-next.md`) | Reference documentation |
+| `legacy/` | Historical v4.x code (`old/`) and standalone stage previews (`previews/`) | Archive — **do not couple `src/` to `legacy/`** |
+| `third_party/` | Upstream references and licenses (`snowcore/` MIT) | Preserve license attribution |
+| `tool/` | Isolated `package.json` + `package-lock.json` for Electron and `@electron/packager` | Tooling dependency lockfile |
+| `/app/`, `/out/` | Generated build & release artifacts (gitignored at repo root) | **Never commit** — always regenerate via `npm run build` |
+
+## 2. Architecture & Module Boundaries
+
+### Electron Main Process (`src/main/`)
+Keep routing, menus, windowing, and persistence decoupled:
+- `index.js`: App lifecycle, single-instance lock, tray setup, display hotplug, pet mode switcher (`world` / `snail`), and `DESK_TEST` hook.
+- `config.js`: Default constants (`ODDS`, `RULE`, `RM`, `TEXT`), atomic JSON persistence (`get`/`put`/`drop`/`copy`), payload validators (`okDraw`, `okW`), and v4.2 → v5.2 settings migration.
+- `window.js`: Multi-display helpers (`all`, `byId`, `nameOf`), transparent overlay window factory (`overlay`), and Windows focus-borrowing menu popup (`popOn`).
+- `panel.js`: Control panel `BrowserWindow` lifecycle and `pn-*` IPC routes (`pn-get`, `pn-set`, `pn-act`).
+- `world.js`: Hidden simulation window + per-screen transparent overlay windows + `w-*` IPC handlers + 60fps cursor tick.
+- `world-menu.js`: Tray and per-entity context menu builders (`menu`, `menuOf`, `WHO`).
+- `snail.js`: Tea-snail pet controller (multi-screen portal graph & BFS `nextHop`, cursor tracking, IPC handlers).
+
+### Control Panel Frontend (`src/panel/`)
+Strict separation of data, rendering, and event routing:
+- `thumbnails.js`: Pre-rendered base64 thumbnails (`window.TH`).
+- `icons.js`: Icon renderer with inline SVG fallbacks (`window.PanelIcons`).
+- `luck-schema.js`: Probability & distribution table schema (`window.PanelLuckSchema`).
+- `luck-editor.js`: SVG histogram charts, distribution parameter controls, and value read/write helpers (`window.PanelLuckEditor`).
+- `pages.js`: Pure page renderers for all 6 tabs (`now`, `who`, `do`, `odd`, `luck`, `etc`) (`window.PanelPages`).
+- `router.js`: Navigation state, DOM event delegation (`click`/`input`/`pointer*`), toast notifications, and `window.pn` IPC subscription.
+- `preload.js`: Narrow `contextBridge` exposing `window.pn` (`get`, `set`, `act`, `on`).
+
+### World Simulation & View (`src/world/` + `src/parts/`)
+- **Simulation** (`app/world-sim.js`, hosted in hidden `world-sim.html`): Owns all world state, physics, AI, seasons, and save/load. Communicates with `src/main/world.js` via `w-*` IPC channels.
+- **View** (`app/world-view.js`, hosted in one transparent `world-view.html` per active display): Statelessly renders frames pushed by `world-sim` plus local screen-space visual effects.
+- **Build Assembly** (`src/build.py`): Deterministically assembles `app/` with UTF-8 encoding and LF line endings.
+
+## 3. Coding & Refactoring Rules
+
+1. **No giant monoliths**: Do not merge unrelated routing, UI templates, state storage, and domain logic into a single file. Keep new modules focused and under ~250 lines where practical.
+2. **No multi-layer pass-through wrappers**: Pass narrow collaborators/callbacks directly instead of threading huge context bags through 3–4 wrapper layers.
+3. **No hardcoded absolute paths**: Always derive paths from `__dirname` / `import.meta.url` (JS) or `Path(__file__).resolve()` (Python).
+4. **Cross-platform by default**: Always specify `encoding="utf-8"` and `newline="\n"` when writing text files in Python so Windows, macOS, and Linux produce identical builds.
+5. **Keep `package.json` and `src/package.json` versions in sync**: CI and Release workflows enforce version equality across `package.json`, `src/package.json`, and `v*` Git tags.
+6. **Respect `.gitignore` scoping**: Always anchor root-only ignores with a leading slash (`/app/`, `/out/`) so nested directories with matching names are never accidentally excluded.
+
+## 4. Verification Checklist (Run Before Every Push / PR)
+
+```bash
+# 1. Build app/ and syntax-check every generated JS file
+npm run build
+
+# 2. Syntax-check Python build/setup/test scripts
+python -c "import pathlib, py_compile; files = [pathlib.Path('scripts/setup.py')] + sorted(pathlib.Path('src').glob('*.py')) + sorted(pathlib.Path('tests').glob('*.py')); [py_compile.compile(str(f), doraise=True) for f in files]"
+
+# 3. Run Playwright smoke test (world-sim, world-view, panel, seasons, save recovery)
+python tests/smoke_ci.py
+
+# 4. Run full season clock & save/load test
+python tests/season.py
+```
+
+## 5. Release Process (3 Platforms)
+
+Pushing a version tag (e.g. `git tag v5.2.0 && git push origin v5.2.0`) triggers `.github/workflows/release.yml`, which:
+1. Verifies tag version matches `package.json` and `src/package.json`.
+2. Runs `tests/smoke_ci.py` as a release gate.
+3. Packages `mac-arm64`, `win-x64`, and `linux-x64` `.zip` archives in parallel.
+4. Generates `SHA256SUMS.txt` and publishes a GitHub Release.

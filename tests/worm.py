@@ -17,7 +17,7 @@ R=lambda a,b,s:[round(a+i*s,2) for i in range(int((b-a)/s)+1)]
 K={'pk':(R(1.5,7,.5),310,415,80,45),'wall':(R(1.5,42,2.4),0,150,150,150),'wallR':(R(1.5,7,.5),640,200,60,60),'top':(R(1.5,7,.5),310,0,80,45),'fall':(R(2,6,.5)+R(6,14,.16),250,0,200,460),'sun':(R(1,5,.25),275,385,150,75),'rain':(R(1,30,2.2)+R(33,60,4)+R(70,190,9),160,380,380,80),'swim':(R(0,16,.9),180,390,280,70),'back':(R(0,16,.9),180,390,280,70),'crawl':(R(2,40,1.6),180,385,240,75),'digin':(R(0,9,.24),300,420,110,42)}
 with sync_playwright() as p:
     b=p.chromium.launch();g=b.new_page(viewport=dict(width=1500,height=700));g.on('pageerror',lambda e:print('ERR',str(e)[:400]))
-    sun=open(_ROOT / 'src/parts/sundefs.svg', encoding='utf-8').read()
+    sun=open(_ROOT / 'src/shared/sundefs.svg', encoding='utf-8').read()
     for k,(ts,x,y,w,h) in K.items():
         if len(sys.argv)>1 and k not in sys.argv[1:]:continue
         g.goto((_ROOT / 'app/world-sim.html').as_uri());o,l,m,sx=g.evaluate(JS,[L,k,ts]);print(k,l[:3],m)

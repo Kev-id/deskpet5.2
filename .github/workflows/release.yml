@@ -64,6 +64,8 @@ jobs:
             target: mac
           - os: windows-latest
             target: win
+          - os: ubuntu-latest
+            target: linux
 
     steps:
       - name: Checkout repository

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,20 +21,21 @@ function findPython() {
 }
 
 const py = findPython();
-execFileSync(py, ['gen_main.py'], { cwd: srcDir, stdio: 'inherit' });
 execFileSync(py, ['build.py'], { cwd: srcDir, stdio: 'inherit' });
 
-const jsToCheck = [
-  'main.js',
-  'world-sim.js',
-  'world-view.js',
-  'panel.js',
-  'table.js',
-  'snail-pet.js',
-];
-
-for (const file of jsToCheck) {
-  execFileSync(process.execPath, ['--check', path.join(appDir, file)], { stdio: 'inherit' });
+function collectJs(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectJs(full));
+    else if (entry.name.endsWith('.js')) out.push(full);
+  }
+  return out;
 }
 
-console.log('Build & syntax check passed.');
+const jsFiles = collectJs(appDir);
+for (const file of jsFiles) {
+  execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
+}
+
+console.log(`Build & syntax check passed (${jsFiles.length} JS files verified).`);

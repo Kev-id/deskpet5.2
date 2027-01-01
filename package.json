@@ -9,6 +9,7 @@
     "start": "node scripts/start.mjs",
     "pack:mac": "node scripts/pack.mjs mac",
     "pack:win": "node scripts/pack.mjs win",
+    "pack:linux": "node scripts/pack.mjs linux",
     "pack:all": "node scripts/pack.mjs all",
     "test:smoke": "python3 tests/smoke_ci.py"
   }
