@@ -103,7 +103,16 @@ function*sweep(){const m=M,W=Snow.W,R=m.rs[0],bad=()=>mouseNear()||cmd||m.perch|
  m.pass=0;neutral();P.yaw=-d*.3;yield*tw(.7,(u,t)=>{const o=at();for(const i of[0,1]){P.h[i]=[o.c[0][0]+(i?5:-5)+4*sin(t*20+i*PI),o.c[0][1]-o.R*.5];P.hk[i]=26}});neutral();if(!bad()){m.pass=1;yield*roll(W/2+d*W*rnd(-.05,.2),1,1.7);m.pass=0}}
 const hold=(q,d,ph)=>{for(const i of[0,1]){const a=(i==at().near?.25:.95)+.1*sin(ph*2+i*PI);P.h[i]=[q.x-d*cos(a)*q.r*.94,q.y-sin(a)*q.r*.94];P.hk[i]=38}};
 // 角落里堆得太高就自己慢慢压实
-const settle=d=>{const f=F();for(let i=34;i<f.columns-34;i++)if(f.depth[i]>75&&!big){f.depth[i]-=(f.depth[i]-75)*.05*d;f.packed[i]=min(f.packed[i],f.depth[i])}for(const s of[0,1])for(let k=0;k<34;k++){const i=s?f.columns-1-k:k,h=f.depth[i];if(h>62){f.depth[i]-=(h-62)*.07*d;f.packed[i]=min(f.packed[i],f.depth[i])}}};
+const settle=d=>{
+ const f=F();let changed=false;
+ for(let i=0;i<f.columns;i++){
+  const edge=i<34||i>=f.columns-34,limit=edge?62:75;
+  if(f.depth[i]<=limit||(!edge&&big))continue;
+  f.depth[i]-=(f.depth[i]-limit)*(edge?.07:.05)*d;
+  f.packed[i]=min(f.packed[i],f.depth[i]);changed=true
+ }
+ if(changed)f.version++
+};
 // ---------- 来法一：自己堆 ----------
 function*grow(x,n){const rs=sizes(n),m=M=mk(x,[4,...rs.slice(1)],{n:1,free:0,twig:[0,0]});m.n=1;P.tilt=0;P.yaw=m.d*.5;m.lift=-9;bits(x,gy(x),5);yield*tw(.9/K.make,u=>{m.lift=-9*(1-back(u))+2.5*sin(PI*cl(u*2-1));m.sx=1.2*sin(u*26)*(1-u)});m.sx=0;yield*zz(.35);
  // 滚着把自己裹大：雪从地上拿，拿多少长多少
@@ -201,4 +210,8 @@ const say=()=>{const m=M;if(big)return'雪堆越堆越高';if(!m)return wait>0?`
 // 冰溜子砸到：掉一小块雪，晃一下
 function bonk(x,y,k=1){const m=M;if(!m||m.melt)return 0;const o=at();for(let i=m.n-1;i>=0;i--){const c=o.c[i],r=m.rs[i];if(!c||hypot(x-c[0],(y-c[1]))>r+1)continue;m.rs[i]=max(r*.9,r-(k>1?.55:.2));const n=k>1?9:4;for(let j=0;j<n;j++)Snow.w&&SnowCore.emitGrain(Snow.w.grains,x+rnd(-4,4),y-1,rnd(-70,70),-rnd(20,130),k>1?2.6:1,SnowCore.GRAIN.fine);m.wbl=1;return 1}return 0}
 const r3=(k,v)=>typeof v=='number'?Math.round(v*1000)/1000:v,pack=()=>M||deb.length?JSON.stringify({m:M,d:deb},r3):'',put=s=>{const o=s?JSON.parse(s):{m:null,d:[]};M=o.m;deb=o.d;if(M)M.armL=M.armL||0};
-return{pack,put,set low(v){K.low=v},peak,midAvg,bonk,D,K,now(x,n=2){const m=M=mk(x,sizes(n),{twig:[1,1],eye:1,mouth:1,btn:1,nose:1});neutral();const o=at();m.h=[rest(0,o),rest(1,o)];co=live();wait=0;big=null;return m},step,spawn,smash,can,down,move,up,say,adopt,clear(){M=null;co=null;deb=[];wait=0;big=null;held=0;pr=null;cmd=null},melt(){if(M&&M.free){held=0;co=thaw()}},do(k){if(k=='nose'){if(M&&M.nose){M.nose=0;const o=at(),c=o.c[M.n-1];deb.push({k:'nose',x:c[0]+M.d*14,y:c[1],a:0,L:M.rs[M.rs.length-1]*K.nose,vx:M.d*90,vy:-160,w:9,t:0,life:5})}}else cmd=k},set ptr(p){ptr=p},get m(){return M},get held(){return held},crown,set env(e){env=e},set plant(p){plant=p},get plant(){return plant},at,get T(){return T},get co(){return co},get busy(){return wait>0||deb.length>0},mouseNear}})();
+const above=y=>deb.some(p=>p.y-p.L<y)||!!(M&&(
+ (M.hd.st!='on'&&M.hd.y-M.rs[M.rs.length-1]*2<y)
+ ||(M.ball&&M.ball.y-M.ball.r*2<y)
+ ||M.h.some(p=>p[1]-20<y)||at().c.some((p,i)=>p[1]-M.rs[i]*2<y)));
+return{above,pack,put,set low(v){K.low=v},peak,midAvg,bonk,D,K,now(x,n=2){const m=M=mk(x,sizes(n),{twig:[1,1],eye:1,mouth:1,btn:1,nose:1});neutral();const o=at();m.h=[rest(0,o),rest(1,o)];co=live();wait=0;big=null;return m},step,spawn,smash,can,down,move,up,say,adopt,clear(){M=null;co=null;deb=[];wait=0;big=null;held=0;pr=null;cmd=null},melt(){if(M&&M.free){held=0;co=thaw()}},do(k){if(k=='nose'){if(M&&M.nose){M.nose=0;const o=at(),c=o.c[M.n-1];deb.push({k:'nose',x:c[0]+M.d*14,y:c[1],a:0,L:M.rs[M.rs.length-1]*K.nose,vx:M.d*90,vy:-160,w:9,t:0,life:5})}}else cmd=k},set ptr(p){ptr=p},get m(){return M},get held(){return held},crown,set env(e){env=e},set plant(p){plant=p},get plant(){return plant},at,get T(){return T},get co(){return co},get busy(){return wait>0||deb.length>0},mouseNear}})();

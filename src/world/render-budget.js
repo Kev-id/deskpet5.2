@@ -13,10 +13,8 @@ const RenderBudget = (() => {
   function syncCanvasBuffer(canvas, needed, width, height) {
     if (!canvas) return false;
     if (!needed) {
-      if (canvas.width !== 1 || canvas.height !== 1) {
-        canvas.width = 1;
-        canvas.height = 1;
-      }
+      if (canvas.width !== 1) canvas.width = 1;
+      if (canvas.height !== 1) canvas.height = 1;
       if (canvas.style && canvas.style.display !== 'none') {
         canvas.style.display = 'none';
       }
@@ -26,14 +24,52 @@ const RenderBudget = (() => {
     const h = Math.max(1, Math.ceil(height));
     let resized = false;
     if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
       resized = true;
     }
     if (canvas.style && canvas.style.display !== '') {
       canvas.style.display = '';
     }
     return resized;
+  }
+
+  // Geometry is expressed in CSS pixels, buffers in physical pixels.
+  function place(canvas, left, top, width, height, ratio = dpr()) {
+    syncCanvasBuffer(canvas, true, width * ratio, height * ratio);
+    const style = canvas.style;
+    const box = { left, top, width, height };
+    for (const key in box) {
+      const value = box[key] + 'px';
+      if (style[key] !== value) style[key] = value;
+    }
+  }
+
+  function hide(...canvases) {
+    for (const canvas of canvases) syncCanvasBuffer(canvas, false);
+  }
+
+  // Bottom-aligned cache. Preserve the layer's device pixel grid even at
+  // fractional zoom and redraw only for a new revision or a new resolution.
+  function createStrip() {
+    let canvas, revision, scale;
+    return function blit(target, width, bottom, height, key, paint) {
+      const ratio = target.getTransform().a;
+      const w = Math.ceil(width * ratio);
+      const h = Math.max(1, Math.ceil(height * ratio));
+      if (!canvas) canvas = document.createElement('canvas');
+      const resized = syncCanvasBuffer(canvas, true, w, h);
+      if (resized || scale !== ratio || revision !== key) {
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, h - bottom * ratio);
+        paint(ctx);
+        revision = key;
+        scale = ratio;
+      }
+      target.drawImage(canvas, 0, bottom - h / ratio, w / ratio, h / ratio);
+    };
   }
 
   function hasNonEmptyChildren(getEl, ids) {
@@ -62,6 +98,7 @@ const RenderBudget = (() => {
     CALM_FIELD_INTERVAL,
     dpr,
     syncCanvasBuffer,
+    place, hide, createStrip,
     syncSvgLayers,
   };
 })();

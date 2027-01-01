@@ -28,7 +28,8 @@ function topple(p,dir){if(!plants.includes(p)||!dryP(p))return false;crowOff(p);
 function snapTop(p,dir){if(!plants.includes(p)||!canSnap(p))return false;crowOff(p);const bx=.62*(dir||1);spill(p);p.sk={t:0,a:Math.atan(.8)*(dir||1),av:3.2*(dir||1),dir:dir||1,hang:1};cutTop(p);use(p.sc);const[a,b]=pos(p),q=p.sk.top;if(q)straw(p,a+q.P0[0],b+q.P0[1],7);log('枯花茎“咔”地折断了');cnt('折断枯花');return true}
 // 断下来的上半截：单独切出来，当一根硬的东西掉
 const TX=300,TY=290,TW=600,TH=320;
-function cutTop(p){let P0=[0,0];const o={...opt(p),noLeaf:1,bx:0,brk:{a:0,dry:1,up:1,low:0,bx:0,pt:(x,y)=>P0=[x-TX,y-TY]}},c=document.createElement('canvas');c.width=TW;c.height=TH;const g=c.getContext('2d',{willReadFrequently:true});g.translate(TX,TY);Cabbage.drawPlant(g,o);g.setTransform(1,0,0,1,0,0);g.clearRect(0,P0[1]+TY+9,TW,TH);const D=g.getImageData(0,0,TW,TH).data,L=[];let mx=0,my=0;for(let y=0;y<TH;y+=4)for(let x=0;x<TW;x+=4)if(D[(y*TW+x)*4+3]>70){L.push([x-TX,y-TY]);mx+=x-TX;my+=y-TY}
+let cutMask;
+function cutTop(p){let P0=[0,0];const o={...opt(p),noLeaf:1,bx:0,brk:{a:0,dry:1,up:1,low:0,bx:0,pt:(x,y)=>P0=[x-TX,y-TY]}},c=cutMask||=document.createElement('canvas');const g=Raster.begin(c,TW,TH,true);g.translate(TX,TY);Cabbage.drawPlant(g,o);g.setTransform(1,0,0,1,0,0);g.clearRect(0,P0[1]+TY+9,TW,TH);const D=g.getImageData(0,0,TW,TH).data,L=[];let mx=0,my=0;for(let y=0;y<TH;y+=4)for(let x=0;x<TW;x+=4)if(D[(y*TW+x)*4+3]>70){L.push([x-TX,y-TY]);mx+=x-TX;my+=y-TY}
  if(!L.length){p.sk.top=null;return}const G0=[mx/L.length,my/L.length];delete o.brk.pt;delete o.lost;delete o.sun;p.sk.top={id:++pid,o,P0:P0.map(v=>+v.toFixed(1)),G0:G0.map(v=>+v.toFixed(1)),L:L.map(q=>[q[0]-G0[0],q[1]-G0[1]])}}
 const lowT=(b,a)=>{const c=cos(a),s=sin(a);let m=-1e9;for(const q of b.L){const y=q[0]*s+q[1]*c;if(y>m)m=y}return m};
 function stepSnap(p,dt){const s=p.sk;if(!s||!s.hang)return;s.t+=dt;const g=s.dir*2.45;s.av+=((g-s.a)*52-s.av*5.5)*dt;s.a+=s.av*dt;if(s.t<.95)return;s.hang=0;const q=s.top;s.top=null;if(!q)return;use(p.sc);const[x0,y0]=pos(p),c=cos(s.a),z=sin(s.a),dx=q.G0[0]-q.P0[0],dy=q.G0[1]-q.P0[1];Object.assign(q,{sc:p.sc,x:x0+q.P0[0]+dx*c-dy*z,y:y0+q.P0[1]+dx*z+dy*c,a:s.a,w:s.av*.6,vx:s.dir*62,vy:10,sq:0,dr:s.dir,t:0,p});tops.push(q)}
@@ -128,13 +129,13 @@ function tipsTo(p,t){if(p.L&&t&&t.top){const[a,b]=pos(p);p.L.tip=[a+t.top.x,b+t.
 const probe=p=>{use(p.sc);const t=Cabbage.drawPlant(tmp,opt(p));tipsTo(p,t);return t};
 function sprite(x,p,q){use(p.sc);const P=PX,[a,b]=pos(p),fr=FREE[p.mode],cn=isCorner(p),o=opt(p),key=JSON.stringify(o)+q;
  const tall=P*(o.b?S.boltH+.5:1.5),wide=o.tilt||o.lay||o.brk||o.bx,w=wide?2*max(tall,P*1.6)*1.15:P*4,up=tall+(p.wall?P*.3:0),dn=p.clod?P*.4:p.wall&&!cn?P*(o.lay?2.4:.7):p.cut?4:0;
- if(p.key!==key||!p.c){p.key=key;const c=p.c||(p.c=document.createElement('canvas')),g=c.getContext('2d',{willReadFrequently:true});c.width=w*q;c.height=(up+dn)*q;g.scale(q,q);g.translate(w/2,up);if(p.wall){g.beginPath();g.rect(p.wall>0?0:-w,-up,w,up+dn);g.clip()}tipsTo(p,Cabbage.drawPlant(g,o))}
+ if(p.key!==key||!p.c){p.key=key;const c=p.c||(p.c=document.createElement('canvas')),g=Raster.begin(c,w*q,(up+dn)*q,true);g.save();g.scale(q,q);g.translate(w/2,up);if(p.wall){g.beginPath();g.rect(p.wall>0?0:-w,-up,w,up+dn);g.clip()}tipsTo(p,Cabbage.drawPlant(g,o));g.restore()}
  p.dr={x:a-w/2,y:b-up,w,h:up+dn,q};
  let sx=1,sy=1,ox=0,oy=0,rt=0;if(press&&press.p===p&&!press.dry){const e=min(1,(performance.now()-press.t)/2000)*(press.ok?1:.15);if(p.wall&&!cn){sx=1+.13*e;rt=p.wall*.05*e}else sy=1+.17*e,sx=1-.05*e;ox=sin(performance.now()*.06)*2.4*e*e;oy=-3*e}
  if(p.wob){const v=sin((1-p.wob)*20)*p.wob;p.wall&&!cn?rt+=v*.04:(sy*=1+v*.05,rt+=v*.03)}if(p.jolt){const v=sin((1-p.jolt)*PI)*p.jolt;sy*=1-v*.12;sx*=1+v*.06}
  x.save();x.translate(a+ox,b+oy);x.rotate(rt);x.scale(sx,sy);x.globalAlpha=(1-max(0,p.w-.88)/.12);x.drawImage(p.c,-w/2,-up,w,up+dn);x.restore();}
 // 给画面窗口的数据：坐标都换成全局的
-function data(p){use(p.sc);const[a,b]=pos(p),o=opt(p),cn=isCorner(p),S0=scr[p.sc];let sx=1,sy=1,ox=0,oy=0,rt=0;
+function data(p){use(p.sc);const[a,b]=pos(p),o=Raster.plant(p,opt(p)),cn=isCorner(p),S0=scr[p.sc];let sx=1,sy=1,ox=0,oy=0,rt=0;
  if(press&&press.p===p&&!press.dry){const e=min(1,(performance.now()-press.t)/2000)*(press.ok?1:.15);if(p.wall&&!cn){sx=1+.13*e;rt=p.wall*.05*e}else sy=1+.17*e,sx=1-.05*e;ox=sin(performance.now()*.06)*2.4*e*e;oy=-3*e}
  if(p.wob){const v=sin((1-p.wob)*20)*p.wob;p.wall&&!cn?rt+=v*.04:(sy*=1+v*.05,rt+=v*.03)}if(p.jolt){const v=sin((1-p.jolt)*PI)*p.jolt;sy*=1-v*.12;sx*=1+v*.06}if(p.wsq){sx*=1-.045*p.wsq;sy*=1+.06*p.wsq}
  if(Frog1.onVeg(p))rt+=Fg.Veg.a/57.3;const cd=p.scg>=1&&p.sco>.5?ez((p.sco-.5)*2):0;if(cd){sy*=1-.5*cd;sx*=1+.04*cd}return{id:p.id,sn:p.sn||0,from:p.from||0,o,cn,x:a+S0.x0,y:b+S0.y0,gy:GY+S0.y0,l:S0.x0,r:S0.x1,fr:FREE[p.mode]?1:0,sx,sy,ox,oy,rt,al:(1-max(0,p.w-.88)/.12)*(p.sfd?1-p.sfd:1)}}

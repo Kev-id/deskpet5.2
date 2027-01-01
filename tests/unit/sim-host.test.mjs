@@ -2,12 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { createSimSandbox, createPortChannel } = require('../../src/world/sim-host.js');
+const { runSimulation, createSimSandbox, createPortChannel } = require('../../src/world/sim-host.js');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 test('world-sim.js runs cleanly across all 4 seasons inside pure Node utilityProcess sandbox', () => {
@@ -22,7 +21,13 @@ test('world-sim.js runs cleanly across all 4 seasons inside pure Node utilityPro
   };
 
   const sandbox = createSimSandbox(deskIO);
-  vm.runInNewContext(fs.readFileSync(simPath, 'utf8'), sandbox, { filename: 'world-sim.js' });
+  const source = fs.readFileSync(simPath, 'utf8');
+  const before = new Set(Reflect.ownKeys(globalThis));
+  const first = runSimulation(source, sandbox);
+  const second = runSimulation(source, createSimSandbox(null));
+  assert.notEqual(first, second);
+  assert.notEqual(first.Wn, second.Wn);
+  assert.deepEqual(new Set(Reflect.ownKeys(globalThis)), before);
 
   assert.equal(sent[0][0], 'sim-ready');
 
@@ -51,6 +56,28 @@ test('world-sim.js runs cleanly across all 4 seasons inside pure Node utilityPro
   // Save/load round-trip inside pure Node sandbox
   const saved = JSON.parse(JSON.stringify(sandbox.__w.save()));
   assert.ok(sandbox.__w.load(saved), 'saved world should reload cleanly');
+});
+
+test('ACK coalescing preserves one-shot field actions and never replays them in a new season', () => {
+  const posted = [];
+  const port = { postMessage: m => posted.push(structuredClone(m)), close() {} };
+  const ch = createPortChannel(port, () => 0);
+  const event = name => ({ ge: { sid: 1, e: [[name, {}]] } });
+  ch.push({ gc: { sid: 1 } });
+  ch.push(event('fire'));
+  ch.push({ w2: new Int16Array([1,2]) });
+  ch.push(event('douse'));
+  ch.push({ gc: { sid: 1 }, w2: new Int16Array([4,5]) });
+  ch.ack();
+  assert.deepEqual(posted[1].ge.e.map(e => e[0]), ['fire','douse']);
+  assert.deepEqual([...posted[1].w2], [4,5]);
+  ch.push(event('fire'));
+  ch.push({ gc: { sid: 2 } });
+  ch.ack();
+  assert.equal(posted[2].ge, undefined);
+  ch.close();
+  ch.push(event('fire'));
+  assert.equal(posted.length, 3);
 });
 
 test('createPortChannel coalesces deltas while in flight and flushes on ACK', () => {

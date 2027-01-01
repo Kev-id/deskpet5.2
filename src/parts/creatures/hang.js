@@ -49,16 +49,16 @@ const say=t=>t<T.hang?'挂着':t<T.crouch?'蹲紧':t<T.kick?'蹬开':t<1.98?'倒
 function legs(A,s,p,c,t,rel,y0,J){const C=cos(y0*PI/180),Sn=sin(y0*PI/180),kn=Side.body(s,p,Side.KNEE),kf=Side.body(s,p,[Side.KNEE[0]+Side.OFF[0],Side.KNEE[1]+Side.OFF[1]]);
  const one=(k,q0,far)=>{let foot,o;if(rel<=0){foot=[q0[0]-c[0],q0[1]-c[1]];o={g:1,op:0,a:222}}else{const L=far?.035:0,u=ez((rel-L)/.2),v=ez((rel-.38-L)/.45),z=ez((t-(J&&J.tk||2.62)-L*2)/.5),k1=cl(rel/.09),e0=[q0[0]-(c0[0]+path(T.kick)[0]),q0[1]-(c0[1]+path(T.kick)[1])],st0={...base,th:BODY(T.kick)[0]},pp=Side.body(st0,[0,0],CT),kk=Side.body(st0,[-pp[0],-pp[1]],far?[Side.KNEE[0]+Side.OFF[0],Side.KNEE[1]+Side.OFF[1]]:Side.KNEE),v0=[e0[0]-kk[0],e0[1]-kk[1]],vx=mix(mix(mix(v0[0],far?-20:-22,u),far?-9:-12,v),7,z),vy=mix(mix(mix(v0[1],far?9:14,u),far?22:24,v),1.5,z);foot=[k[0]+vx,k[1]+vy];const an=Side.ankle(k,foot),d=Math.atan2(foot[1]-an[1],foot[0]-an[0])*180/PI,a=((d+360)%360)+mix(24,8,v);o={g:J?J.g(rel-L):1-k1,op:mix(.95,.1,v),a:mix(222,a<90?a+360:a,ez(rel/.16))}}
   const l=Side.leg({h:k,q:foot,m:'soft',...o},y0>90?!far:far),z=far?-1:1,f=C<0?-1:1,qx=f*max(.34,abs(C)),w=x=>`<g transform="translate(${F(-7*z*Sn)} 0) scale(${F(qx)} 1)">${x}</g>`;return{hind:rel>0?w(l[0]):'',pre:w(l[3]),fr:w(l[1])}};
- if(t>(J&&J.tk||2.62)+.5){A.b.innerHTML=A.f.innerHTML='';return}
+ if(t>(J&&J.tk||2.62)+.5){SvgParts.put(A.b,'');SvgParts.put(A.f,'');return}
  const f=one(kf,Turn.QF,1),n1=one(kn,Turn.QN,0),bk=y0>38;// 背对我们时两条腿都在身子后面
  const N=y0>90?[n1,f]:[f,n1];
- A.b.innerHTML=N[0].hind+N[0].pre+N[0].fr+N[1].pre+(bk?N[1].hind+N[1].fr:'');A.f.innerHTML=bk?'':N[1].hind+N[1].fr}
+ SvgParts.put(A.b,N[0].hind+N[0].pre+N[0].fr+N[1].pre+(bk?N[1].hind+N[1].fr:''));SvgParts.put(A.f,bk?'':N[1].hind+N[1].fr)}
 function mk(g){g.innerHTML='<g class="s"><g class="b"></g><g class="m"></g><g class="f"></g></g>';const A=g.a={s:g.querySelector('.s'),b:g.querySelector('.b'),m:g.querySelector('.m'),f:g.querySelector('.f')};A.sc=SideCrow.make(A.m);A.sc.el.querySelectorAll('.far,.near').forEach(e=>e.remove());A.f.remove();A.sc.el.insertBefore(A.f,A.sc.el.querySelector('.lw'));return A}
 // ov：只画某个角度的静态图时用 {yaw,w}
 const M0={path,BODY,AN,TAIL,HEAD,phase,yaw,hyaw};
 function pose(t,J){const ov=null;const{path,BODY,AN,TAIL,HEAD,phase,yaw,hyaw}=J&&J.M||M0,w=(ov?ov.w:phase(t))+(J?J.ph:0),fr=w-floor(w),y0=ov?ov.yaw:yaw(t),hy=ov?min(180,ov.yaw*1.12):hyaw(t),[dx,dy]=path(t).map((v,i)=>v+(J?J.c[i]:0)),air=J?1:ez((t-T.kick)/.2),lift=sin(2*PI*(fr-.3)),c=ov?[0,0]:[c0[0]+dx,c0[1]+dy-air*3.2*lift],tn=sin(PI*cl(y0/180))**2;
  const[ta,ts]=TAIL(t).map((v,i)=>v+(J?J.ta[i]:0)),h=HEAD(t).map((v,i)=>v+(J?J.h[i]:0)),s={...base,yw:y0,th:BODY(t)[0]+(J?J.th:0)-air*2.4*lift,tail:ta+air*3*sin(2*PI*(fr-.45)),ts,hc:[h[0],h[1]+air*1.6*lift],R:h[2],F:FOLD(t)[0],w:!ov&&t<T.kick?w+1:fr,m:1-.5*bump(fr,.52,.96)*air,an:AN(t)[0]+(J?J.an:0),k:J?J.k:0,bw:J?J.bw:0,ex:t<T.hang?0:t<T.kick?-.8:.3,ey:.1,ps:-hy,as:tn};
- Hang.fix(s);const p0=Side.body(s,[0,0],CT),p=[-p0[0],-p0[1]];s.p=p;const ab=mix(160,150,air),af=mix(220,190,air);return{s,c,y0,ab,af,say:say(t),rd(g){const A=g.a||mk(g);if(A.t)A.t.innerHTML='';SideCrow.V.ab=ab;SideCrow.V.af=af;SideCrow.draw(A.sc,s);
+ Hang.fix(s);const p0=Side.body(s,[0,0],CT),p=[-p0[0],-p0[1]];s.p=p;const ab=mix(160,150,air),af=mix(220,190,air);return{s,c,y0,ab,af,say:say(t),rd(g){const A=g.a||mk(g);if(A.t)SvgParts.put(A.t,'');SideCrow.V.ab=ab;SideCrow.V.af=af;SideCrow.draw(A.sc,s);
  A.f.setAttribute('transform',`translate(6.5 ${s.gl}) scale(-2 2) translate(${F(-p[0])} ${F(-p[1])})`);legs(A,s,p,c,t,t-T.kick,y0,J);
  A.s.setAttribute('transform',`translate(${F(c[0])} ${F(c[1])}) rotate(${F(13*tn)})`)}}}
 return{T,pose,mk,phase,tr,c0,CT,path,BODY,AN,TAIL,HEAD,QN:null,QF:null}})();
@@ -100,10 +100,10 @@ function pose(t){if(t>=K)return Turn.pose(t-K+OFF);const fl=t>=FL&&t<FE?t-FL:-1,
  const kn=Side.body(s,p,Side.KNEE),kf=Side.body(s,p,[Side.KNEE[0]+Side.OFF[0],Side.KNEE[1]+Side.OFF[1]]);
  const leg=(k0,Q,far)=>{let foot,o;const L=far?.03:0;if(t<TC){const out=ez((t-.86-L)/.36),op=ez((t-1.02)/.25),hit=ez((t-1.36)/(TC-1.36)),gr=ez((t-TC+.05)/.05),v=[mix(7,far?-21:-23,out),mix(1.500,far?7:12,out)+7*sin(PI*out)];foot=[mix(k0[0]+v[0],Q[0]-c[0],hit),mix(k0[1]+v[1],Q[1]-c[1],hit)];{const X=foot[0]-k0[0],Y=foot[1]-k0[1],q=Math.hypot(X,Y),m=32.4;if(q>m)foot=[k0[0]+X*m/q,k0[1]+Y*m/q]}const n=Side.ankle(k0,foot),d=(Math.atan2(foot[1]-n[1],foot[0]-n[0])*DEG+360)%360;o={g:gr,op,a:mix((d<90?d+360:d)+mix(8,26,op),222,ez((t-1.3)/.2))}}
   else{const z=fl>=0?sin(PI*cl((fl-(far?.12:.22))/.36)):0;foot=[Q[0]-c[0]+3.2*z,Q[1]-c[1]-2.200*z];o={g:1-z,op:.6*z,a:222+8*z}}return Side.leg({h:k0,q:foot,m:'soft',...o},far)};
- if(t<.84)A.b.innerHTML=A.f.innerHTML='';else{const f=leg(kf,Turn.QF,1),n=leg(kn,Turn.QN,0),hv=l=>t<TC||fl>=0?l[0]:'';A.b.innerHTML=hv(f)+f[3]+f[1]+n[3];A.f.innerHTML=hv(n)+n[1]}
+ if(t<.84){SvgParts.put(A.b,'');SvgParts.put(A.f,'')}else{const f=leg(kf,Turn.QF,1),n=leg(kn,Turn.QN,0),hv=l=>t<TC||fl>=0?l[0]:'';SvgParts.put(A.b,hv(f)+f[3]+f[1]+n[3]);SvgParts.put(A.f,hv(n)+n[1])}
  // 嘴里那一格，往里滑
  let top='';if(bite){const v=rot([mix(38,56,bite.got),13],s.R),q=[s.hc[0]+v[0],s.hc[1]+v[1]],X=pw[0]-.5*(q[0]-6.5)-c[0],Y=pw[1]+.5*(q[1]-s.gl)-c[1];top=`<path transform="translate(${F(X)} ${F(Y)}) rotate(${F(-20*bite.got)}) scale(${F(.55+.45*bite.got)})" d="M-3.200 0L-1.600 -2.800H1.600L3.200 0L1.600 2.800H-1.600Z" fill="#E39A1F" stroke="#7A4A12" stroke-width=".8"/>`}
- if(!A.t){A.t=document.createElementNS('http://www.w3.org/2000/svg','g');A.s.append(A.t)}A.t.innerHTML=top;
+ if(!A.t){A.t=document.createElementNS('http://www.w3.org/2000/svg','g');A.s.append(A.t)}SvgParts.put(A.t,top);
  A.s.setAttribute('transform',`translate(${F(c[0])} ${F(c[1])})`)}}}
 return{pose,plan,path,BODY,AN,TAIL,HEAD,phase,AT,TC,OFF,get PC(){return PC},get K(){return K}}})();
 // 风干的巢：一碰就碎，不落地，倒飞转身飞走。乌鸦是 t 的函数；碎块先整段算好存下来，拖到哪里都对

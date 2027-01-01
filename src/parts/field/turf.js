@@ -10,7 +10,11 @@ const lo=x=>cl(.5+.32*sin(x*.0131+1.7)+.2*sin(x*.031+.4)+.1*sin(x*.083)),hiOf=x=
 // 养分：积过水的地方（中间最足）、淋过雨的地方、乌鸦屎周围。k 慢慢涨到 to，之后很慢地退
 const bfAt=x=>{let s=0;for(const b of BF){const q=(x-b.x)/b.r;if(abs(q)<1)s+=b.k*(1-q*q)}return min(1.25,s)};
 function feed(x,r,to,rate=.02){const o=BF.find(b=>abs(b.x-x)<min(b.r,r)*.5&&abs(b.r-r)<r*.5);if(o){o.to=min(1,o.to+to*.6);o.r=max(o.r,r);o.rate=rate;o.hold=900}else BF.push({x,r,k:0,to,rate,hold:900});if(BF.length>40)BF.shift()}
-function init(w,h){W=w;H=h;T=[];for(const[ly,st]of[[0,4.1],[1,4.7]])for(let x=1,i=0;x<w;x+=st,i++){const id=i+(ly?3000:0),X=x+hs(id,2)*3.4;T.push({x:X,ly,id,rk:hs(id,5),g:0,b:0,v:0,fl:0,fd:1,ft:0,fr:1,e:0,th:0,hg:hiOf(X)*(.86+.28*hs(id,6)),L:blades(id)})}}
+let columns=[];
+function init(w,h){W=w;H=h;T=[];columns=[];release();for(const[ly,st]of[[0,4.1],[1,4.7]])for(let x=1,i=0;x<w;x+=st,i++){const id=i+(ly?3000:0),X=x+hs(id,2)*3.4;T.push({x:X,ly,id,rk:hs(id,5),g:0,b:0,v:0,fl:0,fd:1,ft:0,fr:1,e:0,th:0,hg:hiOf(X)*(.86+.28*hs(id,6)),L:blades(id)});
+ // Same candidates and iteration order as the linear scan, including edge splashes.
+ for(let j=floor((X-9)/18);j<=floor((X+9)/18);j++)(columns[j]??=[]).push(T[T.length-1])
+}}
 const blades=id=>{const n=5+floor(hs(id,1)*4),L=[];for(let j=0;j<n;j++){const u=(j+.5)/n*2-1+(hs(id,j+9)-.5)*.4;L.push({x:u*2.7,a:-PI/2+u*.55+(hs(id,j+20)-.5)*.32,l:(.72+.5*hs(id,j+30))*(1+.18*abs(u)),w:.5+.3*hs(id,j+40),c:hs(id,j+50)*(.4+abs(u))*1.1,k:floor(hs(id,j+70)*2),h1:hs(id,j+110),h2:hs(id,j+120),gn:0})}return L};
 function step(d,t,wind,pace=1){if(fallOn)for(const o of T)wilt(o,d,pace);for(const b of BF){if(b.k<b.to&&b.hold>0)b.k=min(b.to,b.k+b.rate*d*pace);else if((b.hold-=d*pace)<0)b.to=b.k=b.k-d*pace/1200}BF=BF.filter(b=>b.k>0||b.hold>0);for(const o of T){const bf=fallOn?0:bfAt(o.x);o.bf=(o.bf||0)+(bf-(o.bf||0))*min(1,d*2);const den=K.dens+(1-K.dens)*max(wetAt(o.x),min(1,bf*1.25)),on=o.rk<den,tg=on?ez((C*1.45-lo(o.x)*.92-o.rk*.12)/.34):0;o.g+=cl(tg-o.g,-d*.35*pace,d*.35*pace*(1+bf)/(C<1?1:14));
  // 前排的草给身子让路：往两边歪
@@ -27,15 +31,61 @@ const kick=(x,r,v)=>{for(const o of T){const q=abs(o.x-x);if(q<r)o.v+=v*(1-q/r)*
 const EAT={bare:[.96,.95],short:[.7,.1],thin:[.12,1]};
 const graze=(x,r,mode,u,d)=>{const[A,B]=EAT[mode];for(const o of T)if(abs(o.x-x)<r){const j=.9+.14*hs(o.id,12);o.hold=1;o.e=max(o.e,min(.96,A*j)*u);o.th=max(o.th,min(1,B*j)*u);o.v+=sin(u*40+o.id)*1.1*d*8}};
 const near=(x,ly=1)=>T.reduce((m,o)=>o.ly==ly&&o.g>.6&&o.e<.4&&o.th<.4&&!o.hold&&(!m||abs(o.x-x)<abs(m.x-x))?o:m,null);
-const top=x=>{let s=0,n=0;for(const o of T)if(abs(o.x-x)<9){s+=(o.dy>.02?1-o.L.reduce((m,q)=>m+q.gn,0)/o.L.length:1)*K.high*5*o.hg*o.g*(1+.75*(o.bf||0))*(1-o.e)*(1-o.th*.6)*(1-o.fl*.8);n++}return n?s/n*(T.length?min(1,n/3):0):0};
+const top=x=>{let s=0,n=0;for(const o of columns[floor(x/18)]||[])if(abs(o.x-x)<9){s+=(o.dy>.02?1-o.L.reduce((m,q)=>m+q.gn,0)/o.L.length:1)*K.high*5*o.hg*o.g*(1+.75*(o.bf||0))*(1-o.e)*(1-o.th*.6)*(1-o.fl*.8);n++}return n?s/n*(T.length?min(1,n/3):0):0};
 // ---------- 画 ----------
 const COL=[[['#4C8537','#2A541D','#86B566','#3F6E2E'],['#5E9A3C','#33611F','#9CC874','#4D7F33']],[['#79B24A','#3F7326','#B4D98A','#93B566'],['#94C45C','#50842F','#CBE6A2','#A5C474']]];
 for(const[i,k]of[[0,.82],[1,1]])for(const n of[...DC,...DC.map(v=>v+'w')]){const wk=n.length>2?.6:1,c=Gs.C[n.slice(0,2)],m=h=>'#'+[1,3,5].map(j=>Math.round(parseInt(h.slice(j,j+2),16)*k*wk).toString(16).padStart(2,'0')).join('');COL[i].push([m(c[0]),m(c[2]),m(c[3]),m(c[1])])}const NC=10;
-function draw(g,ly,x0=0,x1=1e9){const N=3,E=[],F=[],R=[];for(let i=0;i<N*NC;i++){E.push(new Path2D);R.push(new Path2D)}const al=1-fade;if(al<=0)return;
+function draw(g,ly,x0=0,x1=1e9){const N=3,E=[],R=[];const al=1-fade;if(al<=0)return;
  for(const o of T){if(o.ly!=ly||o.g<.03||o.x<x0-14||o.x>x1+14)continue;const sh=ly?1-.5*plants(o.x):1,hh=K.high*5*o.hg*(ly?.84:1)*o.g*sh*(1+.75*(o.bf||0))*(1-(o.nr||0))*low(o.x),z=o.id%N;
-  const pt=o.pt>.01?ez(o.pt):0,pd=o.pd||1;for(const q of o.L){let l=hh*q.l*(1-.36*pt),cut=0;if(o.e>0){const m=max(.1,1-o.e*(.86+.2*hs(o.id,q.k+q.x)));cut=m<.97;l*=m}const dd=o.dy>0?dk(q,o.dy):-1,cc=dd<0?q.k:2+dd+(o.wt>.12?4:0);if(q.gn>0)l*=1-q.gn;if(dd>0)l*=.94;if(o.th>0&&hs(o.id*3.1,q.a*7)<.8){l*=1-.95*o.th;cut=1}if(l<.5)continue;const s=q.x>=0?1:-1,fa=o.fd>0?-.14-.22*hs(o.id,q.w):-PI+.14+.22*hs(o.id,q.w),f=ez(o.fl)*.95,a=mix(q.a+o.b*.75+pd*pt*.62,fa,f),a2=mix(q.a+o.b*1.7+s*q.c*(dd>0?1.3:1)*(1-pt*.6)+pd*pt*1.05,fa+.04*o.fd,f),x=o.x+q.x,y=H+.6,mx=x+cos(a)*l*.5,my=y+sin(a)*l*.5,tx=mx+cos(a2)*l*.52,ty=min(H+.2,my+sin(a2)*l*.52),w=q.w*min(1,.4+o.g*.6),nx=-sin(a),ny=cos(a),p=E[z*NC+cc],r=R[z*NC+cc];
+  const pt=o.pt>.01?ez(o.pt):0,pd=o.pd||1;for(const q of o.L){let l=hh*q.l*(1-.36*pt),cut=0;if(o.e>0){const m=max(.1,1-o.e*(.86+.2*hs(o.id,q.k+q.x)));cut=m<.97;l*=m}const dd=o.dy>0?dk(q,o.dy):-1,cc=dd<0?q.k:2+dd+(o.wt>.12?4:0);if(q.gn>0)l*=1-q.gn;if(dd>0)l*=.94;if(o.th>0&&hs(o.id*3.1,q.a*7)<.8){l*=1-.95*o.th;cut=1}if(l<.5)continue;const s=q.x>=0?1:-1,fa=o.fd>0?-.14-.22*hs(o.id,q.w):-PI+.14+.22*hs(o.id,q.w),f=ez(o.fl)*.95,a=mix(q.a+o.b*.75+pd*pt*.62,fa,f),a2=mix(q.a+o.b*1.7+s*q.c*(dd>0?1.3:1)*(1-pt*.6)+pd*pt*1.05,fa+.04*o.fd,f),x=o.x+q.x,y=H+.6,mx=x+cos(a)*l*.5,my=y+sin(a)*l*.5,tx=mx+cos(a2)*l*.52,ty=min(H+.2,my+sin(a2)*l*.52),w=q.w*min(1,.4+o.g*.6),nx=-sin(a),ny=cos(a),p=E[z*NC+cc]??=new Path2D,r=R[z*NC+cc]??=new Path2D;
    if(cut){const nx2=-sin(a2)*w*.75,ny2=cos(a2)*w*.75;p.moveTo(x-nx*w*.6,y-ny*w*.6);p.quadraticCurveTo(mx-nx*w*1.1,my-ny*w*1.1,tx-nx2,ty-ny2);p.lineTo(tx+nx2,ty+ny2);p.quadraticCurveTo(mx+nx*w*1.1,my+ny*w*1.1,x+nx*w*.6,y+ny*w*.6)}
    else{p.moveTo(x-nx*w*.6,y-ny*w*.6);p.quadraticCurveTo(mx-nx*w*1.45,my-ny*w*1.45,tx,ty);p.quadraticCurveTo(mx+nx*w*1.45,my+ny*w*1.45,x+nx*w*.6,y+ny*w*.6)}p.closePath();
    r.moveTo(x,y);r.quadraticCurveTo(mx,my,mix(mx,tx,.8),mix(my,ty,.8))}}
- g.save();g.globalAlpha=al;g.lineJoin='round';g.lineCap='round';for(let i=0;i<N*NC;i++){const c=COL[ly][i%NC],G=g.createLinearGradient(0,H,0,H-4.5);G.addColorStop(0,c[3]);G.addColorStop(1,c[0]);g.strokeStyle=c[1];g.lineWidth=.44;g.stroke(E[i]);g.fillStyle=G;g.fill(E[i]);g.strokeStyle=c[2];g.lineWidth=.17;g.stroke(R[i])}g.restore()}
-return{K,init,step,draw,press,kick,graze,near,top,lo,rain:(x,w)=>wet.push([x,w,1]),dry(){wet=[];BF=[]},feed,bfAt,get BF(){return BF},tap(x,v){for(const o of T)if(abs(o.x-x)<4)o.v+=v},get C(){return C},set C(v){C=v},get fade(){return fade},set fade(v){fade=v},set plants(f){plants=f},set autumn(v){fallOn=v;if(!v)for(const o of T){o.dy=o.dl=0;for(const q of o.L)q.gn=0}},set deep(f){deep=f},set rainAt(f){rainAt=f},set body(f){body=f},set lumps(f){lumps=f},set low(f){low=f},get T(){return T},full(){C=1;for(const o of T){o.e=o.fl=o.th=0;o.g=o.rk<K.dens+(1-K.dens)*wetAt(o.x)?1:0}},bare(){C=0;for(const o of T)o.g=o.e=o.fl=o.th=0}}})();
+ g.save();g.globalAlpha=al;g.lineJoin='round';g.lineCap='round';for(let i=0;i<N*NC;i++){if(!E[i])continue;const c=COL[ly][i%NC],G=gradient(g,c);g.strokeStyle=c[1];g.lineWidth=.44;g.stroke(E[i]);g.fillStyle=G;g.fill(E[i]);g.strokeStyle=c[2];g.lineWidth=.17;g.stroke(R[i])}g.restore()}
+// Gradients are in logical field coordinates. Only allocate occupied colour bins.
+let gradients=new WeakMap(),strips=[];
+function release(){gradients=new WeakMap();strips=[]}
+function gradient(g,c){
+ let map=gradients.get(g);
+ if(!map)gradients.set(g,map=new Map());
+ if(!map.has(c)){
+   const a=g.createLinearGradient(0,H,0,H-4.5);
+   a.addColorStop(0,c[3]);a.addColorStop(1,c[0]);map.set(c,a)
+ }
+ return map.get(c)
+}
+// Conservative blade bound including fertilizer, longest leaf and stroke.
+const band=()=>Math.ceil((K.high*5*1.38*1.94*1.52+3)/16)*16;
+function stale(ly,r){
+ for(const o of T){
+   if(o.ly!==ly)continue;
+   const p=o.paint;
+   if(!p||p.g!==o.g)return true;
+   if(o.g<.03)continue;
+   if(p.fl!==o.fl||p.fd!==o.fd||p.e!==o.e||p.th!==o.th||p.pd!==o.pd||
+      p.low!==low(o.x)||ly&&p.sh!==plants(o.x)||p.dy!==o.dy||p.wt!==o.wt)return true;
+   const length=K.high*5*o.hg*o.g*(1+.75*(o.bf||0))*1.52;
+   const drift=1.3*abs(p.b-o.b)+abs(p.bf-(o.bf||0))+abs(p.nr-(o.nr||0))+
+     1.5*abs(p.pt-ez(o.pt||0));
+   if(drift*length*r>.45)return true;
+   for(let j=0;j<o.L.length;j++)if(p.gn[j]!==o.L[j].gn)return true;
+ }
+ return false
+}
+function remember(o){
+ const p=o.paint??={gn:[]};
+ p.g=o.g;p.fl=o.fl;p.fd=o.fd;p.e=o.e;p.th=o.th;p.pd=o.pd;
+ p.low=low(o.x);p.sh=o.ly&&plants(o.x);p.dy=o.dy;p.wt=o.wt;
+ p.b=o.b;p.bf=o.bf||0;p.nr=o.nr||0;p.pt=ez(o.pt||0);
+ for(let j=0;j<o.L.length;j++)p.gn[j]=o.L[j].gn
+}
+// When grass owns the whole visible layer the layer itself is the cache.
+function needsPaint(ly,r,exclusive){
+ const strip=strips[ly];
+ if(!exclusive){strips[ly]=null;return true}
+ if(strip&&strip.r===r&&strip.fade===fade&&strip.high===K.high&&!stale(ly,r))return false;
+ for(const o of T)if(o.ly===ly)remember(o);
+ strips[ly]={r,high:K.high,fade};
+ return true
+}
+return{K,init,step,draw,needsPaint,release,get band(){return band()},press,kick,graze,near,top,lo,rain:(x,w)=>wet.push([x,w,1]),dry(){wet=[];BF=[]},feed,bfAt,get BF(){return BF},tap(x,v){for(const o of T)if(abs(o.x-x)<4)o.v+=v},get C(){return C},set C(v){C=v},get fade(){return fade},set fade(v){fade=v},set plants(f){plants=f},set autumn(v){fallOn=v;if(!v)for(const o of T){o.dy=o.dl=0;for(const q of o.L)q.gn=0}},set deep(f){deep=f},set rainAt(f){rainAt=f},set body(f){body=f},set lumps(f){lumps=f},set low(f){low=f},get T(){return T},full(){C=1;for(const o of T){o.e=o.fl=o.th=0;o.g=o.rk<K.dens+(1-K.dens)*wetAt(o.x)?1:0}},bare(){C=0;for(const o of T)o.g=o.e=o.fl=o.th=0}}})();

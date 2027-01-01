@@ -4,12 +4,15 @@
 const Fall=(()=>{const{sin,cos,PI,abs,min,max,hypot,round,sign,exp}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,u)=>a+(b-a)*u,ez=u=>{u=cl(u);return u*u*(3-2*u)},rnd=(a=0,b=1)=>a+Math.random()*(b-a);
 const K={size:6.5,max:15,wind:1,lie:[70,150],hang:[30,80]},KS=['jz','jz','yb','tf','fx'],CS=['red','red','org','org','yel','half'];let W=0,H=0,L=[],uid=1,env={wind:()=>0,top:()=>0,deep:()=>0,rain:()=>0,obs:[]};
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),hm=(a,b,u)=>'#'+hx(a).map((v,i)=>round(mix(v,hx(b)[i],u)).toString(16).padStart(2,'0')).join('');
-function add(x,y,o={}){const R=K.size*5/1.75*rnd(.82,1.18),l={id:uid++,k:KS[Math.random()*KS.length|0],c:CS[Math.random()*CS.length|0],s:R/(K.size*5/1.75),x,y,vx:0,vy:0,th:rnd(0,6.28),om:rnd(-3,3),ph:rnd(.45,.9),p1:rnd(0,9),rz:rnd(0,6.28),rv:rnd(-.8,.8),cu:rnd(.15,.4),st:'fly',t:0,age:0,al:1,wet:0,ly:Math.random()<.35?0:1,sk:rnd(),life:rnd(...K.lie),seen:new Set,...o};L.push(l);return l}
+function add(x,y,o={}){
+ if(L.length>=K.max+4)return;
+ room();
+ const R=K.size*5/1.75*rnd(.82,1.18),l={id:uid++,k:KS[Math.random()*KS.length|0],c:CS[Math.random()*CS.length|0],s:R/(K.size*5/1.75),x,y,vx:0,vy:0,th:rnd(0,6.28),om:rnd(-3,3),ph:rnd(.45,.9),p1:rnd(0,9),rz:rnd(0,6.28),rv:rnd(-.8,.8),cu:rnd(.15,.4),st:'fly',t:0,age:0,rot:0,al:1,wet:0,ly:Math.random()<.35?0:1,sk:rnd(),life:rnd(...K.lie),seen:new Set,...o};L.push(l);return l}
 const Rof=l=>K.size*5/1.75*l.s,flat=l=>round(l.th/PI)*PI;
 // 从上风那头进来几片
-function gust(n,dir){for(let i=0;i<n;i++)Q.push({t:rnd(.1,2.6),d:dir})}let Q=[];
+function gust(n,dir){for(let i=0;i<n&&Q.length<K.max+4;i++)Q.push({t:rnd(.1,2.6),d:dir})}let Q=[];
 const room=()=>{const A=L.filter(l=>!l.out);if(A.length>=K.max){const o=A.filter(l=>l.st=='lie').sort((a,b)=>b.age-a.age)[0];if(o)o.out=1}};
-function step(d,t,pace=1){for(const q of Q)if((q.t-=d)<0){room();if(L.length<K.max+4)add(q.d>0?-22:W+22,H-rnd(14,min(150,H*.42)),{vx:q.d*rnd(150,240),vy:rnd(-30,30),om:q.d*rnd(2,9)})}Q=Q.filter(q=>q.t>=0);
+function step(d,t,pace=1){for(const q of Q)if((q.t-=d)<0){add(q.d>0?-22:W+22,H-rnd(14,min(150,H*.42)),{vx:q.d*rnd(150,240),vy:rnd(-30,30),om:q.d*rnd(2,9)})}Q=Q.filter(q=>q.t>=0);
  const n=max(1,Math.ceil(d/.009));for(const l of L){for(let i=0;i<n;i++)one(l,d/n,t);l.age+=d*pace;l.rot=cl(l.age/260);if(l.st=='lie'&&l.age>l.life)l.out=1;if(l.out&&l.st!='drag')l.al-=d/2.5;if(l.x<-50||l.x>W+50)l.al=0}L=L.filter(l=>l.al>0)}
 function one(l,d,t){const R=Rof(l),w=env.wind(l.x,t)*K.wind,U=w*430;l.t+=d;l.wet=cl(l.wet+(env.rain(l.x)>.05?d*.5:-d/40));if(l.st=='drag'||l.st=='held')return;
  const g0=max(env.top(l.x)*.42,env.deep(l.x));
@@ -29,8 +32,25 @@ function one(l,d,t){const R=Rof(l),w=env.wind(l.x,t)*K.wind,U=w*430;l.t+=d;l.wet
 function loose(l,U){l.st='fly';l.t=0;l.vx=U*.3;l.vy=-20;l.at=null;l.ly=1;l.age=max(l.age,l.life*.3)}
 // 碰到枯菜、蜗牛壳：每样东西只试一次，没挂住就过去
 function catchOn(l,R){for(const o of env.obs){if(l.seen.has(o.id))continue;const dx=l.x-o.x;if(abs(dx)>o.w)continue;const s=l.vx>=0?-1:1;if(dx*s>o.w*.98)continue;const h=o.top(dx);if(H-l.y>h+4||h<6)continue;l.seen.add(o.id);if(Math.random()>o.p||L.filter(q=>q.at&&q.at.id==o.id).length>=(o.max||3))continue;l.st='hang';l.t=0;l.ly=1;l.hold=rnd(...K.hang);const u=dx,hh=max(5,min(h-1,H-l.y+2)),sl=(o.top(dx+3)-o.top(dx-3))/6;l.at={id:o.id,gone:o.gone,pos:()=>[o.x+u,H-hh]};l.a0=flat(l)-Math.atan(cl(sl,-2,2))*.8+rnd(-.2,.2);l.p0=rnd(.55,.95);l.om*=.3;return}}
+const settled=new WeakMap();
 function draw(g,l,o={}){const R=Rof(l),ct=cos(l.th),st=sin(l.th),cp=cos(l.ph),sp=sin(l.ph),q=round(l.rot*8)/8,B=Mp.COL[l.c],D=Mp.COL.dry,c=q?(l.pq===q?l.pc:(l.pq=q,l.pc=B.map((v,i)=>hm(v,D[i],q*.8)))):l.c;g.save();g.globalAlpha*=cl(l.al);g.translate(l.x,l.y);
  // 叶面 (X, Y, 法向 Z) → 侧面歪 th → 从斜上方看下去 ph
- Mp.draw(g,{k:l.k,c,R,rz:l.rz,curl:l.cu+.45*l.rot,id:l.id,m:(X,Y,Z)=>{const x=X*ct-Z*st,y=X*st+Z*ct;return[x,-y*cp+Y*sp,y*sp+Y*cp]}});g.restore()}
+ const curl=l.cu+.45*l.rot;
+ const render=ctx=>Mp.draw(ctx,{k:l.k,c,R,rz:l.rz,curl,id:l.id,m:(X,Y,Z)=>{const x=X*ct-Z*st,y=X*st+Z*ct;return[x,-y*cp+Y*sp,y*sp+Y*cp]}});
+ if(l.st!=='lie'||l.fire>0)render(g);
+ else{
+   const sc=max(2,Math.ceil(g.getTransform().a)),r=Math.ceil(R*2+4);
+   const pose=settled.get(l)||{canvas:document.createElement('canvas')};
+   const drift=abs(l.th-pose.th)+abs(l.ph-pose.ph)+abs(l.rz-pose.rz)+abs(curl-pose.curl);
+   if(pose.sc!==sc||pose.c!==c||pose.R!==R||drift*R>.16){
+     const ctx=Raster.begin(pose.canvas,2*r*sc,2*r*sc);
+     ctx.setTransform(sc,0,0,sc,r*sc,r*sc);
+     render(ctx);
+     Object.assign(pose,{sc,c,R,th:l.th,ph:l.ph,rz:l.rz,curl});
+     settled.set(l,pose)
+   }
+   g.drawImage(pose.canvas,-r,-r,r*2,r*2)
+ }
+ g.restore()}
 return{K,add,gust,step,draw,Rof,init(w,h){const dy=h-H;W=w;H=h;for(const l of L)l.y+=dy},set env(e){env=e},get env(){return env},get L(){return L},clear(){L=[];Q=[]},kick(x,r,v){for(const l of L)if(abs(l.x-x)<r&&(l.st=='lie'||l.st=='roll'||l.st=='hang')){l.st='fly';l.at=null;l.vx=v*rnd(.5,1);l.vy=-rnd(40,90);l.om=sign(v)*rnd(4,9);l.y-=2}}}})();
 if(typeof module!='undefined')module.exports=Fall;

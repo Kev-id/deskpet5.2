@@ -5,6 +5,21 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+// gc is a snapshot, ge is a sequence of one-shot field commands. Keep their
+// order within a season, with the same bound as the simulation queue.
+function mergeDelta(pending, delta) {
+  if (!pending) return { ...delta };
+  const events = pending.ge;
+  Object.assign(pending, delta);
+  if (events && (!('gc' in delta) || delta.gc?.sid === events.sid)) {
+    if (!delta.ge) pending.ge = events;
+    else if (events.sid === delta.ge.sid) {
+      pending.ge = { sid: events.sid, e: events.e.concat(delta.ge.e).slice(-80) };
+    }
+  } else if (!delta.ge) delete pending.ge;
+  return pending;
+}
+
 const ACK_TIMEOUT_MS = 250;
 
 function createDomStubs() {
@@ -56,55 +71,27 @@ function createDomStubs() {
 
 function createSimSandbox(deskIO) {
   const stubs = createDomStubs();
-  const sandbox = {
-    console,
-    Math,
-    Date,
-    JSON,
-    Array,
-    Object,
-    Number,
-    String,
-    Boolean,
-    RegExp,
-    Error,
-    Map,
-    Set,
-    WeakMap,
-    WeakSet,
-    Promise,
-    Symbol,
-    Float32Array,
-    Float64Array,
-    Int32Array,
-    Uint8Array,
-    Uint8ClampedArray,
-    Uint16Array,
-    Uint32Array,
-    parseInt,
-    parseFloat,
-    isNaN,
-    isFinite,
-    NaN,
-    Infinity,
-    undefined,
-    setTimeout,
-    clearTimeout,
-    setInterval,
-    clearInterval,
-    performance: globalThis.performance,
-    ...stubs,
-    deskIO,
-  };
+  const sandbox = { ...stubs, deskIO };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   sandbox.self = sandbox;
   return sandbox;
 }
 
+// Compile the trusted bundle once per instance in the host V8 realm. Parameters
+// keep its browser facade and top-level declarations local even in parallel tests.
+// No wrapper lines are prepended, so generated source map offsets still match.
+function runSimulation(code, scope) {
+  const names = Object.keys(scope);
+  const init = vm.compileFunction(code, names, { filename: 'world-sim.js' });
+  init.call(scope, ...names.map(name => scope[name]));
+  return scope.__w;
+}
+
 // Single-frame coalescing backpressure channel for a view MessagePort.
 function createPortChannel(port, nowFn = () => Date.now()) {
   let inFlight = false;
+  let closed = false;
   let sentAt = 0;
   let pending = null;
 
@@ -118,14 +105,14 @@ function createPortChannel(port, nowFn = () => Date.now()) {
   }
 
   function push(frameDelta) {
-    if (!frameDelta || typeof frameDelta !== 'object') return;
+    if (closed || !frameDelta || typeof frameDelta !== 'object') return;
     if (inFlight && nowFn() - sentAt < ACK_TIMEOUT_MS) {
-      pending = pending ? Object.assign(pending, frameDelta) : { ...frameDelta };
+      pending = mergeDelta(pending, frameDelta);
       return;
     }
     inFlight = true;
     sentAt = nowFn();
-    const payload = pending ? Object.assign(pending, frameDelta) : frameDelta;
+    const payload = pending ? mergeDelta(pending, frameDelta) : frameDelta;
     pending = null;
     port.postMessage(payload);
   }
@@ -136,6 +123,10 @@ function createPortChannel(port, nowFn = () => Date.now()) {
   }
 
   function close() {
+    if (closed) return;
+    closed = true;
+    if (typeof port.removeListener === 'function') port.removeListener('message', ack);
+    else port.onmessage = null;
     pending = null;
     inFlight = false;
     try { port.close(); } catch {}
@@ -209,11 +200,11 @@ function bootInUtilityProcess() {
   const simPath = path.join(__dirname, 'world-sim.js');
   const code = fs.readFileSync(simPath, 'utf8');
   const sandbox = createSimSandbox(deskIO);
-  vm.runInNewContext(code, sandbox, { filename: 'world-sim.js' });
+  runSimulation(code, sandbox);
 }
 
 if (require.main === module) {
   bootInUtilityProcess();
 }
 
-module.exports = { createDomStubs, createSimSandbox, createPortChannel };
+module.exports = { runSimulation, createDomStubs, createSimSandbox, createPortChannel };

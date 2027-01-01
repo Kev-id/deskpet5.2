@@ -27,29 +27,28 @@ function cp(srcRel, dstRel) {
   fs.copyFileSync(path.join(srcDir, srcRel), target);
 }
 
-function replaceCabbage(source) {
-  const cab = rd('world/cabbage.js');
-  const start = cab.indexOf('const Cabbage');
-  const end = cab.indexOf('\n})();', start);
-  const replacement = cab.slice(start, end);
-  const i = source.indexOf('const Cabbage');
-  return source.slice(0, i) + replacement + source.slice(source.indexOf('\n})();', i));
+function appendArt(bundle, target) {
+  const append = rel => bundle.append(rd(rel) + ';\n', `../src/${rel}`);
+  for (const rel of manifest.sharedArt) append(rel);
+
+  // The introduction closes over the ceremony's drawing constants.
+  const [before, after] = rd('parts/made/rite.js').split('/*INTRO*/');
+  if (after === undefined) throw new Error('Missing ceremony intro marker');
+  bundle.append(before, '../src/parts/made/rite.js');
+  append('parts/made/rite-intro.js');
+  bundle.append(after, '../src/parts/made/rite.js', before.split('\n').length - 1);
+
+  for (const rel of manifest[target]) append(rel);
 }
 
 function appendWinterBundle(bundle) {
   bundle.append(rd('parts/made/snowcore.js'), '../src/parts/made/snowcore.js');
+  bundle.append(rd('world/winter-sync.js') + '\n', '../src/world/winter-sync.js');
   bundle.append('\nconst mkWinter=()=>{\n');
   for (const part of manifest.winterParts) {
     bundle.append(rd(part) + '\n', `../src/${part}`);
   }
-  bundle.append(
-    `const lb=Snow.layer.back,lf=Snow.layer.front,ws={Snow,Man,Ice,Win,Tc,Fr,Hw,crow:null,hit:null};
-Snow.layer.back=g=>{Fr.back(g);Ice.draw(g);Win.back(g);lb&&lb(g)};Snow.layer.front=g=>{lf&&lf(g);Win.front(g);Hw.front(g);Fr.front(g)};
-Snow.layer.land=p=>Ice.land(p)||Tc.land(p)||Fr.land(p)||(ws.crow?ws.crow(p):0);Snow.layer.pre=Ice.pre;Snow.layer.post=Ice.post;Man.env=Ice;
-Fr.hooks.hit=(x,y,p)=>{if(ws.hit&&ws.hit(x,y))return'砸到乌鸦，它吓一跳';if(Man.m&&Man.bonk(x,y,p.big?2:1))return'砸到雪人，掉了一小块雪';for(const b of Snow.w.balls.list)if(Math.hypot(x-b.x,y-b.y)<b.radius)return b.core?'砸在壳上，壳没事':'砸在雪球上';return 0};
-return ws};
-`,
-  );
+  bundle.append('};\n');
 }
 
 function appendFieldBundle(bundle) {
@@ -112,7 +111,7 @@ function appendWorldCore(bundle) {
 
 function buildWorldBundles() {
   const sim = new SourceMapBundle('world-sim.js');
-  sim.append(replaceCabbage(rd('parts/made/before-sim.js')), '../src/parts/made/before-sim.js');
+  appendArt(sim, 'simArt');
   sim.append(rd('parts/creatures/bee.js') + ';\n', '../src/parts/creatures/bee.js');
   appendWinterBundle(sim);
   sim.append(rd('parts/creatures/hang.js'), '../src/parts/creatures/hang.js');
@@ -129,7 +128,7 @@ function buildWorldBundles() {
 
   const view = new SourceMapBundle('world-view.js');
   view.append(rd('world/render-budget.js'), '../src/world/render-budget.js');
-  view.append(replaceCabbage(rd('parts/made/before-view.js')), '../src/parts/made/before-view.js');
+  appendArt(view, 'viewArt');
   view.append(rd('parts/creatures/bee.js') + ';\n', '../src/parts/creatures/bee.js');
   appendWinterBundle(view);
   for (const rel of manifest.viewExtraParts) {

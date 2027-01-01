@@ -5,15 +5,28 @@
 const Fd=(()=>{
 /*PARTS*/
 const {sin,cos,PI,min,max,abs,hypot,sign,round,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),ez=u=>{u=cl(u);return u*u*(3-2*u)},mix=(a,b,u)=>a+(b-a)*u,rnd=(a=0,b=1)=>a+Math.random()*(b-a),any=L=>L[Math.random()*L.length|0];
-const $=i=>document.getElementById(i),H=560,HA=300,HB=130,GREEN={spring:1,summer:1,autumn:1};
-let W=0,S=null,O={x:0,y:0},Z=1,dq=1,V={},C=null,P=null,k='',sid=-1,t=0,on=0,act=0,simT=0,close=0,G=[],evs=[],later=[],over='',drag=null,ng=0,wT=0,tint=0,dirtyB=0,blobT=0,repT=0,glOK=null,seen=0,ac=0,quiet=0;
-const el={},cx={};let zz=1;for(const i of['fa','fb','fc','fd']){el[i]=$('g_'+i);if(i!='fc')cx[i]=el[i].getContext('2d')}const fs=$('fs1'),fg0=$('fsg'),sc=document.createElement('canvas'),sg=sc.getContext('2d'),fu=document.createElement('canvas'),fug=fu.getContext('2d',{willReadFrequently:true});
+const $=i=>document.getElementById(i),H=560,GREEN={spring:1,summer:1,autumn:1};
+let W=0,S=null,O={x:0,y:0},Z=1,V={},C=null,P=null,k='',sid=-1,t=0,on=0,act=0,simT=0,close=0,G=[],evs=[],later=[],over='',drag=null,ng=0,wT=0,tint=0,dirtyB=0,blobT=0,repT=0,glOK=null,seen=0,ac=0,quiet=0;
+const layers=createFieldLayers(H,Turf),{el,ctx:cx,sc,sg}=layers;
 const say=(n,o={})=>evs.push([n,o]),after=(s,f)=>later.push({t:s,f}),autumn=()=>k=='autumn'||close&&P&&P.k=='autumn';
 // ---------- 画布 ----------
-const HT={fa:HA,fb:HB,fc:H,fd:H};
-function size(){dq=RenderBudget.dpr();if(!S)return;const L=(S.x0-O.x)*Z,B=(S.gy-O.y)*Z;for(const i in el){const e=el[i],r=(i=='fc'?min(2,dq):dq)*Z;if(i=='fc'&&!act){e.width=e.height=1;e.style.display='none';continue}e.width=Math.ceil(S.w*r);e.height=Math.ceil(HT[i]*r);e.r=r;Object.assign(e.style,{display:'',left:L+'px',top:B-HT[i]*Z+'px',width:S.w*Z+'px',height:HT[i]*Z+'px'})}if(act){sc.width=el.fc.width;sc.height=el.fc.height}for(const i of['fsg','fsg0'])$(i).setAttribute('transform',`translate(${S.x0} ${S.gy-H})`);Wild.scale(dq*Z<1.2?2:dq*Z<2.2?3:4.5)}
-const hide=()=>{for(const i in el){el[i].width=el[i].height=1;el[i].style.display='none'}sc.width=sc.height=1;put('hd','');put('hp','');put('fl','');put('gb','')};
-const OS={},put=(i,v)=>{if(OS[i]!==v)$('f_'+i).innerHTML=OS[i]=v};
+function size(){
+ if(!S)return;
+ const r=layers.fit(S,O,Z,act,glOK);
+ for(const i of['fsg','fsg0'])SvgParts.attr($(i),'transform',`translate(${S.x0} ${S.gy-H})`);
+ Wild.scale(r<1.2?2:r<2.2?3:4.5)
+}
+function releaseFire(){
+ Fuel.release();need=0;
+ Flame.dispose();
+ if(glOK)glOK=null;
+ layers.hideFire()
+}
+const hide=()=>{
+ releaseFire();layers.hideGround();
+ put('hd','');put('hp','');put('fl','');put('gb','')
+};
+const OS={},put=(i,v)=>{if(OS[i]!==v)SvgParts.sync($('f_'+i),OS[i]=v)};
 // ---------- 台上有谁：都从后台的画面数据里看 ----------
 const lx=x=>x-S.x0,veg=()=>(V.pl||[]).filter(p=>!p.fr&&!p.o.tilt&&!p.o.cut&&!p.o.lay&&abs(p.y-S.gy)<3&&p.o.t>.1),vegX=()=>veg().map(p=>({p,x:lx(p.x),r:58*p.o.t}));
 let VG=[],vT=0;const vegNear=(x,r)=>VG.some(v=>abs(v.x-x)<r);
@@ -50,7 +63,8 @@ let bodies=[];Turf.body=()=>bodies;const kill=h=>{h.eaten();gone(h)};
 // ---------- 枫叶 ----------
 {const S0=Wild.K.stand;Object.defineProperty(Wild.K,'stand',{get(){const q=P&&P.puff;if(!q)return S0;const v=Math.max(5,Dist.draw(q)*60);return[v,v]}})}
 Fall.K.lie=[240,600];Fall.env={wind:(x,t)=>wind(x,t)*.8+pull(x)*1.25,top:x=>gTop(x)+Hay.topAt(x)*1.9,deep:pond,rain:isRain,get obs(){return FO}};let FO=[];
-const edgeOf=c=>{const q=c.id+c.ky;if(c.tq!==q){c.tq=q;const w=document.createElement('canvas');w.width=230;w.height=150;const g=w.getContext('2d',{willReadFrequently:true});g.translate(115,140);Cabbage.drawPlant(g,c.o);const D=g.getImageData(0,0,230,150).data;c.A=[];for(let x=0;x<230;x++){let y=0;while(y<140&&D[(y*230+x)*4+3]<90)y++;c.A.push(140-y)}}return dx=>c.A[cl(round(dx+115),0,229)]||0};
+const edgeMask=document.createElement('canvas');
+const edgeOf=c=>{const q=c.id+c.ky;if(c.tq!==q){c.tq=q;const g=Raster.begin(edgeMask,230,150,true);g.translate(115,140);Cabbage.drawPlant(g,c.o);const D=g.getImageData(0,0,230,150).data;c.A=[];for(let x=0;x<230;x++){let y=0;while(y<140&&D[(y*230+x)*4+3]<90)y++;c.A.push(140-y)}}return dx=>c.A[cl(round(dx+115),0,229)]||0};
 const LF=new Map();function leafObs(){if(!autumn()){FO=[];return}FO=[];for(const v of VG){const o=v.p.o;if(o.t<.8||o.b>0&&!(o.w>0)&&0)continue;const id=v.p.id,dry=o.w>.5;let c=LF.get(id);const ky=[o.seed,round(o.t*10),round((o.w||0)*4)].join();if(!c||c.ky!==ky){c={id,ky,o:{t:o.t,kind:o.kind,px:100,seed:o.seed,boltH:2.2,frill:1.2,w:o.w||0}};LF.set(id,c);if(LF.size>8)LF.delete(LF.keys().next().value)}const f=edgeOf(c);FO.push({id:'v'+id,x:v.x,w:60,p:dry?.6:.13,max:dry?3:1,gone:()=>!VG.some(q=>q.p.id===id),top:dx=>f(dx)*.95})}
  const s=C&&C.sn;if(s&&s[2]<.2)FO.push({id:'sh',x:s[0],w:20,p:.55,max:2,gone:()=>!(C&&C.sn)||abs(C.sn[3])>5||C.sn[2]>.3,top:dx=>17+Math.sqrt(max(0,300-dx*dx))})}
 // 蚯蚓拖叶子
@@ -90,23 +104,49 @@ function scare(){const A=[];for(const b of Hay.L)if(b.sl<.1&&b.age<6&&!b.held&&!
  for(const[x,y,vx,r]of A){const hit=(X,h,w,la=.2)=>{const dx=X-x;return H-y<h+30&&(abs(dx)<w+r||dx*vx>0&&abs(dx)<w+r+abs(vx)*la)||la>.3&&dx*vx>0&&abs(dx)<w+r+abs(vx)*la};for(const h of HS)if(!h.out&&!h.air&&!h.held&&hit(h.x,26,26))h.fly1(x);const c=C&&C.cr,s=C&&C.sn;if(c&&c[1]<70&&hit(c[0],62,26,.42))once('crow',4);if(s&&!s[3]&&s[2]>.3&&hit(s[0],34,18))once('hide',5)}}
 const OT={};const once=(n,T)=>{if((OT[n]||-99)>t-T)return;OT[n]=t;say(n)};
 // ---------- 火 ----------
-let BL=[],need=0,EM=[],dug=0,calm=0;const inBale=(x,y)=>BL.some(b=>{const X=x-b.x;if(X>90||X<-90)return 0;const Y=H-y/(b.vm||1)-b.y,c=cos(b.th),z=sin(b.th);return b.kind=='round'?X*X+Y*Y<(b.R+2)**2:abs(X*c+Y*z)<b.w/2+2&&abs(-X*z+Y*c)<b.h/2+2});
-const read=()=>{const D=Burn.D,nx=Burn.nx,ny=Burn.ny;if(!nx)return;const one=f=>{fug.setTransform(1,0,0,1,0,0);fug.clearRect(0,0,nx,ny);fug.setTransform(1/D,0,0,1/D,0,ny-H/D);f(fug);return fug.getImageData(0,0,nx,ny).data};if(fu.width!=nx||fu.height!=ny){fu.width=nx;fu.height=ny}BL=Hay.L.filter(b=>b.kind&&b.body&&!b.out&&b.rd);const a=noGrass?null:one(g=>{Turf.draw(g,0);Turf.draw(g,1)}),b=one(g=>{for(const b of Hay.L)if(!b.out&&b.rd)Hay.draw(g,b)});Burn.fuel((x,y)=>{const i=((ny-1-y)*nx+x)*4+3;return b[i]>14?(inBale((x+.5)*D,(y+.5)*D)?3:2):a&&(a[i]>16||y==0&&a[i]>4)?1:0})};
+let need=0,EM=[],dug=0,calm=0;
 // 显卡那边：第一次用到火才启动；睡眠唤醒、换显卡会丢，丢了换一块新画布重来，老是丢就改用简单的火苗
-let lost=0;const glGo=()=>{if(glOK===null){try{Flame.start(el.fc);glOK=Flame.ok}catch(e){glOK=false;Flame.reset()}if(!glOK)say('nogl')}size();if(glOK){Flame.size(W,H);Flame.clear()}},glLost=()=>{const c=el.fc,n=document.createElement('canvas');n.id=c.id;c.replaceWith(n);el.fc=n;n.addEventListener('webglcontextlost',glLost);Flame.reset();glOK=++lost>4?false:null;if(act)glGo();else size()};el.fc.addEventListener('webglcontextlost',glLost);
+let lost=0;
+function glGo(){
+ if(glOK!==false){
+  try{
+   if(glOK===null)glOK=Flame.start(el.fc);
+   if(glOK){Flame.size(W,H);Flame.clear()}
+  }catch(error){Flame.dispose();glOK=false;console.warn(error)}
+  if(!glOK)say('nogl')
+ }
+ size()
+}
+function glLost(event){
+ const c=el.fc;
+ if(event.target!==c)return;
+ const n=document.createElement('canvas');
+ n.id=c.id;c.replaceWith(n);el.fc=n;
+ n.addEventListener('webglcontextlost',glLost);
+ Flame.dispose();
+ glOK=++lost>4?false:null;
+ if(act)glGo();else RenderBudget.hide(n)
+}
+el.fc.addEventListener('webglcontextlost',glLost);
 const wake=()=>{if(act)return;act=1;need=1;ever=0;simT=3;Burn.init(W,Math.ceil(H/3)*3);glGo();damp()},damp=()=>{let a=null,b=0;for(const o of Turf.T)if(o.wt>.12){Burn.damp(o.x-3,o.x+3,.95)}};
-const lit=(x,y,R)=>{if(!W)return 0;wake();read();const n=Burn.ignite(x,y,R);if(n){ever=1;calm=dug=0;simT=9;say('fire')}return n},burning=(x,r)=>{if(!act)return 0;for(let q=-r;q<=r;q+=12)if(Burn.heat(x+q)>.12)return 1;return 0};
-const fireAt=x=>{const L=[0,20,-20,45,-45,90,-90];for(const q of L)if(lit(x+q,4,10)||lit(x+q,14,14))return 1;for(const b of Hay.L)if(!b.out&&b.rd&&lit(b.x,max(3,H-b.y),14))return 1;return 0};
+function fireAt(x,{first,only=false,scan=false}={}){
+ if(!W)return false;
+ wake();
+ Fuel.read(H,!noGrass);
+ if(!(first&&Burn.ignite(...first))&&(only||!Fuel.search(x,H,W,scan?gTop:null)))return false;
+ ever=1;calm=dug=0;simT=9;say('fire');return true
+}
+const burning=(x,r)=>{if(!act)return 0;for(let q=-r;q<=r;q+=12)if(Burn.heat(x+q)>.12)return 1;return 0};
 const embers=d=>{Burn.spots((x,y,e,q)=>{if(Math.random()<d*(q==3?.16:.10)*e&&EM.length<260)EM.push({x,y:H-y,vx:rnd(-20,20),vy:-rnd(60,190),t:0,T:rnd(.7,2.6),r:rnd(.35,.95),a:Math.random()<.3,p:rnd(0,9),s:rnd(.7,1.3)})})},emStep=d=>{for(const o of EM){o.t+=d;if(o.g){o.vy+=420*d;o.x+=o.vx*d;o.y+=o.vy*d;if(o.y>H-2){o.y=H-2;o.vx*=.8;o.vy=0}continue}const h=Burn.heat(o.x),u=o.t/o.T,bz=wind(o.x,t)*230,tx=bz+pull(o.x)*90+70*sin(o.y*.03+o.p+t*2.4)*o.s+35*sin(o.y*.081-t*4+o.p*3),ty=-(120+30*min(4,h))*(1-.75*u)*o.s+45*sin(t*3+o.p);o.vx+=(tx-o.vx)*min(1,d*3.2);o.vy+=(ty-o.vy)*min(1,d*2.4);o.x+=o.vx*d;o.y+=o.vy*d}EM=EM.filter(o=>o.t<o.T&&o.y>-10)};
 const drawEm=g=>{g.save();g.lineCap='round';for(const o of EM){const u=o.t/o.T;if(o.a){g.globalAlpha=.8*(1-u);g.fillStyle=o.c||'#2a2624';g.save();g.translate(o.x,o.y);g.rotate(o.t*5+o.p);g.fillRect(-1.1*o.s,-.45*(o.g?1.6:1),2.2*o.s,.9*(o.g?1.6:1));g.restore();continue}const q=(1-u)*(.75+.25*sin(o.t*23+o.p));g.globalAlpha=q;g.strokeStyle=u<.35?'#FFC46A':u<.7?'#FF7A28':'#D8330E';g.lineWidth=o.r;g.beginPath();g.moveTo(o.x,o.y);g.lineTo(o.x-o.vx*.012,o.y-o.vy*.012);g.stroke();g.globalAlpha=q*.16;g.lineWidth=o.r*5;g.stroke()}g.restore()};
 const leaves=d=>{if(!act)return;for(const l of Fall.L){const h=Burn.heat(l.x);if(l.fire==null&&H-l.y<70&&h>.25){l.hp=(l.hp||0)+d*h;if(l.hp>.35){l.fire=0;l.st='fly';l.t=0;l.ly=1;l.y-=2;l.vy=-rnd(60,130);if(Math.random()<.1){l.carry=1;const w=wind(l.x,t);l.cd=abs(w)>.2?sign(w):Math.random()<.5?1:-1;l.cv=rnd(95,170)}}}
-  if(l.fire!=null){if(isRain(l.x)>.1)l.out=1;l.fire+=d/(l.carry?5.5:2.2);if(l.carry){l.st='held';l.x+=l.vx*d;l.y+=l.vy*d;l.th+=(2.4+1.6*sin(t*2+l.p1))*d*l.cd;l.ph=.7+.4*sin(t*2.6+l.p1);const up=l.fire<.2;l.vx+=(l.cd*l.cv-l.vx)*min(1,d*2.2);l.vy+=((up?-120:62+22*sin(t*3+l.p1))-l.vy)*min(1,d*2.6);l.rot=min(1,l.fire*1.5);if(!up&&H-l.y<9&&!l.done){l.done=1;l.al=min(l.al,.6);l.out=1;lit(l.x,3,9)}if(l.fire>=1)l.al=0}else{l.vy+=(-190*max(.1,1-l.fire)-l.vy)*min(1,d*3.4);l.vx+=(70*sin(t*2.6+l.p1)-l.vx)*min(1,d*2);l.rot=1;if(l.fire>.72)l.al=max(0,1-(l.fire-.72)/.28);if(l.fire>=1)l.al=0}if(Math.random()<d*14)EM.push({x:l.x+rnd(-4,4),y:l.y+rnd(-3,3),vx:l.vx,vy:l.vy,t:0,T:rnd(.4,1.1),r:rnd(.4,.9),a:0,p:rnd(0,9),s:1})}}};
+  if(l.fire!=null){if(isRain(l.x)>.1)l.out=1;l.fire+=d/(l.carry?5.5:2.2);if(l.carry){l.st='held';l.x+=l.vx*d;l.y+=l.vy*d;l.th+=(2.4+1.6*sin(t*2+l.p1))*d*l.cd;l.ph=.7+.4*sin(t*2.6+l.p1);const up=l.fire<.2;l.vx+=(l.cd*l.cv-l.vx)*min(1,d*2.2);l.vy+=((up?-120:62+22*sin(t*3+l.p1))-l.vy)*min(1,d*2.6);l.rot=min(1,l.fire*1.5);if(!up&&H-l.y<9&&!l.done){l.done=1;l.al=min(l.al,.6);l.out=1;fireAt(l.x,{first:[l.x,3,9],only:true})}if(l.fire>=1)l.al=0}else{l.vy+=(-190*max(.1,1-l.fire)-l.vy)*min(1,d*3.4);l.vx+=(70*sin(t*2.6+l.p1)-l.vx)*min(1,d*2);l.rot=1;if(l.fire>.72)l.al=max(0,1-(l.fire-.72)/.28);if(l.fire>=1)l.al=0}if(Math.random()<d*14)EM.push({x:l.x+rnd(-4,4),y:l.y+rnd(-3,3),vx:l.vx,vy:l.vy,t:0,T:rnd(.4,1.1),r:rnd(.4,.9),a:0,p:rnd(0,9),s:1})}}};
 const tintLeaf=(g,l)=>{if(l.fire>0){g.save();g.filter=`brightness(${(1-.8*l.fire).toFixed(2)}) sepia(${(.5*l.fire).toFixed(2)})`;Fall.draw(g,l);g.restore();const R=Fall.Rof(l)*1.05,G=g.createRadialGradient(l.x,l.y,0,l.x,l.y,R),q=l.carry?1.8:1;G.addColorStop(0,`rgba(255,150,50,${min(.8,.38*q*max(0,1-l.fire))})`);G.addColorStop(.6,`rgba(220,60,14,${.14*q*max(0,1-l.fire)})`);G.addColorStop(1,'rgba(200,40,0,0)');g.fillStyle=G;g.fillRect(l.x-R*1.4,l.y-R*1.4,R*2.8,R*2.8)}else Fall.draw(g,l)};
 // 停稳的草捆登记成“能烧的”；落在灰堆上就把底下那堆收掉、从头算
 const span=b=>{if(b.kind&&b.body){const c=abs(cos(b.th)),z=abs(sin(b.th)),w=b.R||(b.w*c+b.h*z)/2;return[b.x-w,b.x+w]}let a=1e9,c=-1e9;for(const s of b.st)for(const p of s.p){a=min(a,p[0]);c=max(c,p[0])}return[a,c]};
 const hayCheck=()=>{for(const b of Hay.L){if(b.out)continue;const st=!b.held&&(b.sl>.4||act&&Burn.live&&b.hit&&(b.aw||0)>1.6&&(!b.on||b.kind&&!b.body||abs(b.vx||0)+abs(b.vy||0)<90));if(!st){if(b.rd){b.rd=0;b.bu=0;b.f=1;b.vm=1;need=1}b.pin=0;continue}b.pin=act&&Burn.live?1:b.pin&&b.bu>.02?1:0;
   if(!b.rd){b.rd=1;b.bu=0;b.f=1;b.vm=1;need=1;blobT=min(blobT,2);if(!act)continue;const[a,c]=span(b);let hi=0,sm=0,n=0;for(let x=a;x<=c;x+=4){const q=Burn.burnt(x);if(q>.6)hi=1;else{sm+=q;n++}}if(hi){for(const o of Hay.L)if(o!==b&&!o.out&&o.rd&&(o.f??1)<.42){const[p,q]=span(o);if(q>a&&p<c){o.out=1;o.al=0}}Burn.fresh(a,c,.6)}if(n&&sm/n>.03){b.vm=1/(1-sm/n);b.cv=null}}}
- if(!act){need=0;return}if(need){need=0;read()}
+ if(!act){need=0;return}if(need){need=0;Fuel.read(H,!noGrass)}
  for(const b of Hay.L){if(b.out||!b.rd)continue;let n=0,z0=0,v=0;const see=(x,y)=>{y*=b.vm||1;if(x<0||x>=W||y<0||y>=Burn.TOP)return;n++;const c=Burn.cell(x,y);if(!c.k){z0++;v++;return}if(c.q>=1||c.m<1)v+=1-c.m;if(c.m<=0&&c.g<.05)z0++};if(b.kind&&b.body)for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const u=i/3.6*(b.R||b.w/2),w=j/3.6*(b.R||b.h/2),c=cos(b.th),z=sin(b.th);if(b.R&&u*u+w*w>b.R*b.R*.9)continue;see(b.x+u*c-w*z,H-(b.y+u*z+w*c))}b.st.forEach((s,i)=>{if(i%4==0)see((s.p[1][0]+s.p[2][0])/2,max(1,H-s.p[1][1]))});b.bu=n?v/n:0;{const[p,q]=span(b);let s=0,c=0;for(let x=p;x<=q;x+=6){s+=Burn.burnt(x);c++}b.f=min(1,(b.vm||1)*(1-(c?s/c:0)));b.nb=b.f<.3}if(n&&z0/n>.93){b.out=1;need=1}}};
 let ck=0;const HOT=new Map;function meet(d){for(const h of HS){h.fc=(h.fc||0)-d;if(h.out||h.air||h.held||h.fc>0||!burning(h.x,42))continue;h.fc=1;let b=0,bx=h.x;for(let q=-48;q<=48;q+=6){const v=Burn.heat(h.x+q);if(v>b){b=v;bx=h.x+q}}h.fly1(bx)}
  const s=C&&C.sn;if(s&&!s[3]&&act){const q=Burn.heat(s[0]);if(q>.2)say('hot',{k:'snail',v:d*q/1.6});else if(burning(s[0],66))once('hide',4)}
@@ -124,8 +164,8 @@ function tick(d){t+=d;const pc=C.pc||1;for(const o of later)o.t-=d;{const L=late
  if(C.sn&&abs(C.sn[3])>40){for(const h of HS)if(!h.out&&!h.air&&!h.perch&&abs(h.x-C.sn[0])<60&&(h.x-C.sn[0])*C.sn[3]>0)h.flee(C.sn[0]);Fall.kick(C.sn[0]+8*sign(C.sn[3]),12,140*sign(C.sn[3]))}
  if(C.cr&&C.cr[1]<30)for(const h of HS)if(!h.out&&!h.air&&!h.mark&&!h.perch&&!h.held&&abs(h.x-C.cr[0])<50)h.flee(C.cr[0]);
  if(C.hd){const h=HS.find(h=>h.id==C.hd[0]);if(h&&!h.out)h.hold({x:C.hd[1],y:H-C.hd[2],a:C.hd[3],z:C.hd[4]})}
- if(Hay.L.length){Hay.step(d,t);crush(d)}else if(FL.length||SH.length)crush(d);if(Butt.L.length||Butt.SM.length)Butt.step(d,t);
- for(const b of Butt.L){const m=Butt.mid(b);if(b.lit&&isRain(m[0])>.12){b.lit=0;b.sm=0}if(b.sm>0&&!b.done){wake();Burn.smoulder(m[0],min(.95,b.sm));if(b.sm>=.9){b.done=1;if(lit(m[0],max(2,H-m[1]-3),9)||fireAt(m[0]))after(1.2,()=>b.out=1);b.lit=0}}if(!b.out&&b.hit&&!b.done&&act){const c=Burn.any&&Burn.cell(cl(m[0],0,W-1),cl(H-m[1],0,Burn.TOP-1));if(c&&(c.e>.1||Burn.heat(m[0])>.3&&H-m[1]<200)){b.out=1;b.lit=0;Burn.puff(m[0],max(2,H-m[1]),.8)}}}
+ if(Hay.L.length){Hay.step(d,t);crush(d)}else if(FL.length||SH.length)crush(d);if(Butt.active)Butt.step(d,t);
+ for(const b of Butt.L){const m=Butt.mid(b);if(b.lit&&isRain(m[0])>.12){b.lit=0;b.sm=0}if(b.sm>0&&!b.done){wake();Burn.smoulder(m[0],min(.95,b.sm));if(b.sm>=.9){b.done=1;if(fireAt(m[0],{first:[m[0],max(2,H-m[1]-3),9]}))after(1.2,()=>b.out=1);b.lit=0}}if(!b.out&&b.hit&&!b.done&&act){const c=Burn.any&&Burn.cell(cl(m[0],0,W-1),cl(H-m[1],0,Burn.TOP-1));if(c&&(c.e>.1||Burn.heat(m[0])>.3&&H-m[1]<200)){b.out=1;b.lit=0;Burn.puff(m[0],max(2,H-m[1]),.8)}}}
  if(smX){smX.t+=d;wake();Burn.smoulder(smX.x,min(.95,smX.t/10));if(smX.t>9.5){fireAt(smX.x);smX=null}}
  if(act){if(Rain.R||Rain.P)Burn.water(isRain,pond,d);Burn.K.wind=cl(wT+(wind(W/2,t)-wT)*.6,-.7,.7);const n0=Burn.live;Burn.step(d);if(n0&&!Burn.live)say('fireout',{rain:Rain.R?1:0});if(Burn.live)embers(d)}if(EM.length)emStep(d);leaves(d);if(autumn()||Fall.L.length){Fall.step(d,t,min(pc,2));for(const l of Fall.L)if(l.al<=0||l.x<-30||l.x>W+30){if(!l.sent&&(l.x<-30||l.x>W+30)&&!l.fire&&l.al>.3){l.sent=1;say('leaf',{s:l.x<0?-1:1,h:round(H-l.y),vx:round(l.vx),k:l.k,c:l.c})}}}
  meet(d);wormStep(d);if(Hay.L.length||Butt.L.length)scare();hopStep(d);for(const b of bees){b.T+=d;if(b.g.next(d).done)b.dead=1}bees=bees.filter(b=>!b.dead);
@@ -133,23 +173,39 @@ function tick(d){t+=d;const pc=C.pc||1;for(const o of later)o.t-=d;{const L=late
  if(k!='autumn'&&(C.lt&&Rain.R)){const L=C.lt;Sr.step(d,litAt,isRain,L[0]-L[1]-110,L[0]+L[1]+110)}else Sr.step(d,litAt,isRain,0,0);
  if(act){if(Burn.live||Burn.hot||Rain.R)simT=9;else simT-=d;if(simT>0&&glOK&&!quiet){const n=d>.021?2:1,B=Burn.pack();for(let i=0;i<n;i++)Flame.step(d/n,t+i*d/n,B,wT*430)}
   // 灰淡完了，收摊
-  if(!Burn.live&&!Burn.hot&&simT<=0&&(Burn.fd<=0||!ever&&!smX&&!Butt.L.some(b=>b.sm>0&&!b.out))){act=0;if(ever)ashed=1;ever=0;Burn.off();for(const o of Turf.T)if(o.rk>=9)o.g=0;size()}}
+  if(!Burn.live&&!Burn.hot&&simT<=0&&(Burn.fd<=0||!ever&&!smX&&!Butt.L.some(b=>b.sm>0&&!b.out))){act=0;releaseFire();if(ever)ashed=1;ever=0;Burn.off();for(const o of Turf.T)if(o.rk>=9)o.g=0;cT=1}}
  if(close&&(close-=d)<=0)clear()}
 let ever=0,cx0=-99,ign=0,ignX=null,smX=null,ashed=0,CLT=60;
 // ---------- 画 ----------
-const setT=(g,i)=>{const e=el[i],r=e.r;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,e.width,e.height);g.setTransform(r,0,0,r,0,(HT[i]-H)*r)};
 const svgs=()=>{put('fl',flatSvg()+wormSvg());put('hd',HS.filter(h=>h.msg&&h.msg.includes('底下')&&!h.out).map(h=>h.svg()).join(''));put('hp',HS.filter(h=>!(h.msg&&h.msg.includes('底下')&&!h.out)).map(h=>h.svg()).join(''));put('gb',beeSvg())};
-function show(){const a=cx.fa,b=cx.fb,c=cx.fd;setT(a,'fa');setT(b,'fb');setT(c,'fd');const n=1-ng*.9;
- if(bow){Sr.mist(a,H,bow,litAt,.62*n);Sr.bow(a,H,bow.fx,bow.r,bow.dir,bow.h*mix(.5,1,bow.m)*.95,bow.z,bow.a,bow.wd)}
- if(!noGrass){if(act){a.save();a.beginPath();for(let x=0;x<W+3;x+=3)if(Burn.burnt(x)<.4)a.rect(x-.2,H-60,3.4,62);a.clip();Turf.draw(a,0);a.restore()}else Turf.draw(a,0)}
+function groundExtents(){
+ if(act||bow)return [H,H];
+ let back=0,front=Sr.active||Hay.particles||WM||SH.length||EM.length||Butt.active||Wild.SD.length?H:0;
+ const extent=y=>min(H,max(64,Math.ceil((H-y+4)/64)*64));
+ for(const b of Hay.L)front=max(front,b.sl>.7&&!b.held&&b.cv&&b.cb&&!(b.vm>1.01)?extent(b.cb[1]):H);
+ for(const l of Fall.L){
+   const h=l.st=='lie'?extent(l.y-2*Fall.Rof(l)-4):H;
+   if(l.ly)front=max(front,h);else back=max(back,h)
+ }
+ return [back,front]
+}
+function show(){
+ const a=cx.fa,b=cx.fb,c=cx.fd,n=1-ng*.9;
+ const bands=groundExtents();
+ const {rear,front}=layers.begin(noGrass?0:Turf.band,bands[0],Wild.L.length,bands[1],act);
+ if(bow){Sr.prepareMist(bow,litAt);Sr.mist(a,H,bow,.62*n);Sr.bow(a,H,bow.fx,bow.r,bow.dir,bow.h*mix(.5,1,bow.m)*.95,bow.z,bow.a,bow.wd)}
+ if(rear&&!noGrass){if(act){a.save();a.beginPath();for(let x=0;x<W+3;x+=3)if(Burn.burnt(x)<.4)a.rect(x-.2,H-60,3.4,62);a.clip();Turf.draw(a,0);a.restore()}else Turf.draw(a,0)}
  const low=l=>l.st=='lie'||l.st=='roll';for(const l of Fall.L)if(!l.ly)Fall.draw(a,l);for(const p of Wild.L)Wild.draw(b,p);
- const g=act?sg:c;if(act){const r=el.fc.r;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,sc.width,sc.height);g.setTransform(r,0,0,r,0,0)}
+ const g=act?sg:c;
  for(const q of Hay.L)Hay.draw(q.rd||!act?g:c,q);if(!act)for(const l of Fall.L)if(l.ly&&low(l))Fall.draw(c,l);if(WM){c.save();c.beginPath();c.rect(0,0,W,H-min(2.4,WM.k*2.4)*(WM.t>6?1:0));c.clip();Fall.draw(c,WM.l);c.restore()}
- if(!noGrass)Turf.draw(g,1);if(act){if(glOK)Flame.show(t,Burn.pack(),sc,[0,0,W,H]);else{c.save();c.beginPath();for(let x=0;x<W+3;x+=3)c.rect(x-.2,H*Burn.burnt(x),3.4,H);c.clip();c.drawImage(sc,0,0,W,H);c.restore();Burn.spots((x,y,e)=>{c.fillStyle=`rgba(255,${110+60*Math.random()|0},40,${.35*e})`;c.fillRect(x-2,H-y-6*Math.random()-3,4,7)})}}
- for(const l of Fall.L)if(l.ly&&l.st!='drag'&&(act||!low(l)))tintLeaf(c,l);Hay.dusts(c);shards(c);for(const q of Butt.L)Butt.draw(c,q,t);if(Butt.L.length||Butt.SM.length){Butt.sparks(c);Butt.smoke(c,false)}drawEm(c);Wild.seeds(c);if(bow)Sr.mist(c,H,bow,litAt,.26*n);Sr.draw(c,H,litAt);
+ if(front&&!noGrass)Turf.draw(g,1);if(act){if(glOK)Flame.show(t,Burn.pack(),sc,[0,0,W,H]);else{c.save();c.beginPath();for(let x=0;x<W+3;x+=3)c.rect(x-.2,H*Burn.burnt(x),3.4,H);c.clip();c.drawImage(sc,0,0,W,H);c.restore();Burn.spots((x,y,e)=>{c.fillStyle=`rgba(255,${110+60*Math.random()|0},40,${.35*e})`;c.fillRect(x-2,H-y-6*Math.random()-3,4,7)})}}
+ for(const l of Fall.L)if(l.ly&&l.st!='drag'&&(act||!low(l)))tintLeaf(c,l);Hay.dusts(c);shards(c);for(const q of Butt.L)Butt.draw(c,q,t);if(Butt.active){Butt.sparks(c);Butt.smoke(c,false)}drawEm(c);Wild.seeds(c);if(bow)Sr.mist(c,H,bow,.26*n);Sr.draw(c,H,litAt);
 }
 // ---------- 换季 ----------
-function clear(){close=0;k='';on=0;HS=[];FL=[];SH=[];EM=[];bees=[];later=[];WM=null;bow=null;smX=null;ign=0;Fall.clear();Hay.wipe();Butt.L.length=0;Butt.SM.length=0;Wild.clear();Turf.autumn=0;Wild.autumn={on:0};Turf.fade=0;CB.clear();LF.clear();act=0;ashed=0;tint=0;noGrass=0;drag=null;over='';Rain.K.clean=0;Rain.K.top=null;Rain.K.sun=null;Sr.clear();hide()}
+function clear(){
+ VG=[];FO=[];LMP=[];G=[];vT=0;wetK=0;rain0=lastP=null;
+ HOT.clear();squash.clear();
+ bk0='';lastReport=null;close=0;k='';on=0;HS=[];FL=[];SH=[];EM=[];bees=[];later=[];WM=null;bow=null;smX=null;ign=0;Fall.clear();Hay.wipe();Butt.wipe();Wild.clear();Turf.release();Turf.dry();Turf.autumn=0;Wild.autumn={on:0};Turf.fade=0;CB.clear();LF.clear();act=0;ashed=0;tint=0;noGrass=0;drag=null;over='';Rain.K.clean=0;Rain.K.top=null;Rain.K.sun=null;Sr.clear();hide()}
 const base=()=>{Turf.init(W,H);Wild.init(W,H);Fall.init(W,H);Hay.init(W,H);Butt.init(W,H);for(const h of HS)h.init(W,H);Burn.init(W,Math.ceil(H/3)*3)};
 function enter(){const o=P||{},pk=k,nk=C.k,keep=nk=='autumn'&&pk=='summer'&&on&&!close;sid=C.sid;if(!keep){if(k||close)clear();base();extra=0}k=nk;close=0;on=1;extra=0;HOT.clear();squash.clear();const b=o.blob;
  if(nk=='autumn'){Turf.autumn=1;Turf.K.wither=o.wither||1500;Wild.autumn={on:1,T:Turf.K.wither,deep:pond};Burn.K.keep=100;Burn.K.fade=200;if(!keep&&!(b&&b.gr)){noGrass=1;Turf.bare();for(const q of Turf.T)q.rk=9}}else{Turf.autumn=0;Wild.autumn={on:0}}
@@ -166,9 +222,9 @@ function restore(b){if(b.v!==1)return;const f=W/(b.w||W);if(k=='summer'||k=='aut
   for(const q of b.hay||[]){if(!isFinite(q.x+q.y))continue;let h;const x=cl(q.x*f,10,W-10);if(q.k=='s'){h=Hay.mk(x,H-q.y,q.m||'roll',{th:+q.a||0});Hay.place(h,x,H-q.y,+q.a||0);if(!q.b){h.on=0;h.st=[]}else h.loose=q.l}else{h=Hay.mkB(q.k=='round'?'round':'square',x,H-q.y,q.m||'roll',{th:+q.a||0});if(q.R>5)h.R=q.R;if(q.W>5)h.w=q.W;if(q.H>5)h.h=q.H;Hay.hull(h);if(!q.b){h.body=0;h.on=0;h.cr=1}else h.loose=q.l}
    const L=dec(q.s);for(let i=0;i+8<L.length;i+=9){const p=[0,2,4,6].map(j=>[L[i+j]*f,H-L[i+j+1],L[i+j]*f,H-L[i+j+1]]);if(p.some(v=>!isFinite(v[0]+v[1])))continue;h.st.push(Hay.lay(p,L[i+8]|0,H))}h.hit=1;h.age=9;h.sl=.8;h.fly=0;h.x0=h.x}for(const h of Hay.L)if(!h.st.length&&!h.body)h.out=1}}
 // ---------- 出了什么事 ----------
-const EV={hay:o=>heave(o),many:o=>{for(let i=0;i<(o.n||10);i++)after(i*.55,()=>heave({kind:any(['round','square','sheaf'])}))},butt(o){const L=Hay.L.filter(b=>!b.out&&b.rd),x=o.at=='hay'&&L.length?any(L).x:o.x??rnd(40,W-40);const b=Butt.toss(cl(x,20,W-20),null,o.at=='hay'?{y:H-Hay.topAt(x)-4}:{});b.tx=x},fire(o){if(k=='summer'||!noGrass&&!o.soon&&Turf.T.some(q=>q.g>.3&&!(q.dy>.8))){ign=3.6;ignX=o.x??null;return}if(!fireAt(o.x??W*rnd(.3,.7)))for(let x=30;x<W;x+=14)if((gTop(x)>2||Hay.topAt(x)>2)&&fireAt(x))break},smoulder:o=>{smX={x:o.x,t:0}},douse(){if(act)for(let x=0;x<W;x+=24)Burn.douse(x,15)},gust(o){gust(o.k||.8,o.d||1);if(o.n)Fall.gust(o.n,o.d||1)},leafs(o){for(let i=0;i<(o.n||4);i++)Fall.add(rnd(30,W-30),H-rnd(30,120))},leaf(o){const l=Fall.add(o.s<0?W+20:-20,H-cl(o.h,2,300),{vx:o.vx,k:o.k,c:o.c})},hopn:o=>setN(o.n),worm:wormGo,bee:o=>callBee(o.x),feed:o=>Turf.feed(o.x,o.r,o.to,o.rate||.02),bow:bowIn,still(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=o.v;h.still(o.v)}},miss(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;if(h.held)h.free(o.x);else h.fly1(o.x)}},eaten(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;kill(h)}},nib(){const h=HS.find(h=>!h.out&&!h.air&&!h.perch);if(h)h.doit('cabbage')},grow(){Turf.C=1;for(const o of Turf.T)o.g=max(o.g,.6);for(const p of Wild.L)if(p.t<270)for(let i=0;i<60;i++)Wild.step(1,0,()=>0,5)},deal(o){P={...P,deal:o.L};plantDeal(o.L,o.age||0)},puff(){for(const p of Wild.L)for(const s of p.S)if(p.k=='dandelion'&&(s.st=='puff'||s.st=='clock')){Wild.burst(s)}gust(.62,1)},kick:o=>Turf.kick(o.x,o.r,o.v),ashes(o){for(let i=0;i<3;i++)EM.push({g:1,a:1,x:o.x+rnd(-4,4),y:H-rnd(1,5),vx:o.d*rnd(20,110),vy:-rnd(30,120),t:0,T:rnd(1,2),p:rnd(0,6),s:rnd(.6,1.4),c:Math.random()<.5?'#d8d4cc':'#3a3532'})},spread(o){lit(o.s<0?W-8:8,4,12)||fireAt(o.s<0?W-20:20)}};
+const EV={hay:o=>heave(o),many:o=>{for(let i=0;i<(o.n||10);i++)after(i*.55,()=>heave({kind:any(['round','square','sheaf'])}))},butt(o){const L=Hay.L.filter(b=>!b.out&&b.rd),x=o.at=='hay'&&L.length?any(L).x:o.x??rnd(40,W-40);const b=Butt.toss(cl(x,20,W-20),null,o.at=='hay'?{y:H-Hay.topAt(x)-4}:{});b.tx=x},fire(o){if(k=='summer'||!noGrass&&!o.soon&&Turf.T.some(q=>q.g>.3&&!(q.dy>.8))){ign=3.6;ignX=o.x??null;return}fireAt(o.x??W*rnd(.3,.7),{scan:true})},smoulder:o=>{smX={x:o.x,t:0}},douse(){if(act)for(let x=0;x<W;x+=24)Burn.douse(x,15)},gust(o){gust(o.k||.8,o.d||1);if(o.n)Fall.gust(o.n,o.d||1)},leafs(o){for(let i=0;i<min(Fall.K.max+4,o.n||4);i++)Fall.add(rnd(30,W-30),H-rnd(30,120))},leaf(o){const l=Fall.add(o.s<0?W+20:-20,H-cl(o.h,2,300),{vx:o.vx,k:o.k,c:o.c})},hopn:o=>setN(o.n),worm:wormGo,bee:o=>callBee(o.x),feed:o=>Turf.feed(o.x,o.r,o.to,o.rate||.02),bow:bowIn,still(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=o.v;h.still(o.v)}},miss(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;if(h.held)h.free(o.x);else h.fly1(o.x)}},eaten(o){const h=HS.find(h=>h.id==o.id);if(h){h.mark=0;kill(h)}},nib(){const h=HS.find(h=>!h.out&&!h.air&&!h.perch);if(h)h.doit('cabbage')},grow(){Turf.C=1;for(const o of Turf.T)o.g=max(o.g,.6);for(const p of Wild.L)if(p.t<270)for(let i=0;i<60;i++)Wild.step(1,0,()=>0,5)},deal(o){P={...P,deal:o.L};plantDeal(o.L,o.age||0)},puff(){for(const p of Wild.L)for(const s of p.S)if(p.k=='dandelion'&&(s.st=='puff'||s.st=='clock')){Wild.burst(s)}gust(.62,1)},kick:o=>Turf.kick(o.x,o.r,o.v),ashes(o){for(let i=0;i<3;i++)EM.push({g:1,a:1,x:o.x+rnd(-4,4),y:H-rnd(1,5),vx:o.d*rnd(20,110),vy:-rnd(30,120),t:0,T:rnd(1,2),p:rnd(0,6),s:rnd(.6,1.4),c:Math.random()<.5?'#d8d4cc':'#3a3532'})},spread(o){fireAt(o.s<0?W-20:20,{first:[o.s<0?W-8:8,4,12]})}};
 function apply(d,V0){V=V0;if('gb'in d){P=d.gb?JSON.parse(d.gb):null}if('gc'in d)C=d.gc||null;if(!C){if(k||on)clear();S=null;W=0;return}
- const w=C.s;if(!S||S.x0!==w[0]||S.gy!==w[1]||S.w!==w[2]){const nw=!S||S.w!==w[2];S={x0:w[0],gy:w[1],w:w[2]};W=S.w;if(nw&&on){sid=-1;k='';on=0}else if(on)size()}
+ const w=C.s;if(!S||S.x0!==w[0]||S.gy!==w[1]||S.w!==w[2]){const nw=!S||S.w!==w[2];S={x0:w[0],gy:w[1],w:w[2]};W=S.w;if(nw&&on){clear();sid=-1}else if(on)size()}
  if(GREEN[C.k]){if(sid!==C.sid||!on)enter()}else if(k&&!close){close=CLT=C.k=='winter'?90:2}else if(!k&&on)clear();
  if('ge'in d&&d.ge&&on)for(const[n,o]of d.ge.e){try{EV[n]&&EV[n](o||{})}catch(e){console.error('地面 '+n+' '+(e&&e.stack||e))}}}
 // ---------- 鼠标 ----------
@@ -178,9 +234,16 @@ function down(X,Y){if(!on||!C||close)return;const p=[X/Z+O.x-S.x0,Y/Z+O.y-(S.gy-
  const m=y<HAYTOP&&Hay.pick(p[0],p[1],10);if(m&&!burning(m.b.x,48)&&!((m.b.bu||0)>.02)){drag=m.b;Hay.grab(m,...p);over='drag';return}if(m)return;const s=Wild.pick(...p);if(s){Wild.burst(s);return}const l=Fall.L.find(l=>l.st!='drag'&&hypot(l.x-p[0],l.y-p[1])<Fall.Rof(l)*1.1);if(l)Fall.kick(l.x,1,(l.x>=p[0]?1:-1)*90)}
 const move=(X,Y)=>{if(drag)Hay.move(drag,cl(X/Z+O.x-S.x0,8,W-8),min(H-4,Y/Z+O.y-(S.gy-H)))},up=()=>{if(drag){Hay.drop(drag);drag=null;blobT=min(blobT,4)}};
 // ---------- 简报 ----------
-let bk0='';function report(io,d){if((repT-=d)>0&&!evs.length)return;repT=.1;const o={s:sid};if(on){const L=Hay.L.filter(b=>!b.out),n=drag?'drag':under();over=n;o.o=n;o.hp=HS.filter(h=>!h.out).map(h=>[h.id,round(h.x),round(H-h.y),h.dir,h.air||h.held||h.mark||h.perch?1:0]);o.hn=HS.filter(h=>!h.bye).length;o.fl=min(20,flw().length);o.hay=L.length;o.mv=L.some(b=>!b.rd)?1:0;o.full=L.length>3&&full()?1:0;o.C=R1(Turf.C);if(L.length){const T=[];for(let x=8;x<W;x+=16)T.push(round(Hay.topAt(x)));o.tp=T;o.hx=L.map(b=>round(b.x)).slice(0,60)}if(act){o.act=1;o.bl=Burn.live;o.ht=Burn.hot;if(Burn.live){let a=1e9,b=-1e9;Burn.spots(x=>{a=min(a,x);b=max(b,x)});o.bx=[round(a),round(b)]}else if(Burn.any){const L=[];for(let x=60;x<W-60;x+=24)if(Burn.ashAt(x)>1)L.push(x);o.as=L}}if(k=='autumn'&&!noGrass){let s=0,n=0;for(const q of Turf.T)if(q.rk<9){s+=q.dy||0;n++}o.dy=n?R1(s/n):0;o.gn=n}if(bow)o.bw=round(bow.a*100)/100||.01;if(WM)o.wm=1;
+let bk0='',lastReport=null,reportedAt=0;function report(io,d){if((repT-=d)>0&&!evs.length)return;repT=.1;const o={s:sid};if(on){const L=Hay.L.filter(b=>!b.out),n=drag?'drag':under();over=n;o.o=n;o.hp=HS.filter(h=>!h.out).map(h=>[h.id,round(h.x),round(H-h.y),h.dir,h.air||h.held||h.mark||h.perch?1:0]);o.hn=HS.filter(h=>!h.bye).length;o.fl=min(20,flw().length);o.hay=L.length;o.mv=L.some(b=>!b.rd)?1:0;o.full=L.length>3&&full()?1:0;o.C=R1(Turf.C);if(L.length){const T=[];for(let x=8;x<W;x+=16)T.push(round(Hay.topAt(x)));o.tp=T;o.hx=L.map(b=>round(b.x)).slice(0,60)}if(act){o.act=1;o.bl=Burn.live;o.ht=Burn.hot;if(Burn.live){let a=1e9,b=-1e9;Burn.spots(x=>{a=min(a,x);b=max(b,x)});o.bx=[round(a),round(b)]}else if(Burn.any){const L=[];for(let x=60;x<W-60;x+=24)if(Burn.ashAt(x)>1)L.push(x);o.as=L}}if(k=='autumn'&&!noGrass){let s=0,n=0;for(const q of Turf.T)if(q.rk<9){s+=q.dy||0;n++}o.dy=n?R1(s/n):0;o.gn=n}if(bow)o.bw=round(bow.a*100)/100||.01;if(WM)o.wm=1;
   if((blobT-=.1)<0&&!close&&!L.some(b=>!b.rd)){blobT=15;const s=JSON.stringify(pack());if(s!==bk0){bk0=s;o.sv=s}}}
- if(evs.length)o.e=evs.splice(0);io.send('gs',o)}
+ if(evs.length)o.e=evs.splice(0);
+ // Stable reports only need a heartbeat before the simulation's 4 s expiry.
+ if(!o.e&&!o.sv){
+  const key=JSON.stringify(o);
+  if(!C.rs&&key===lastReport&&t-reportedAt<1)return;
+  lastReport=key;reportedAt=t
+ }else lastReport=null;
+ io.send('gs',o)}
 // 草、枫叶、火要不要画得密；小动物（矢量图）另算
 const busyC=()=>act&&(Burn.live||Burn.hot||simT>0)||drag||gusty()||Hay.L.some(b=>!b.rd&&!b.out)||Butt.L.some(b=>b.sl<.5)||Fall.L.some(l=>l.st!='lie')||!!bow||wetK>.02||!!WM||SH.length>0||HS.some(h=>h.perch),busy=()=>HS.some(h=>h.air||h.held)||bees.length>0||busyC();let cT=0,cB=0;
 // 连着出错：把地面收掉，从头来一份，免得一直卡着

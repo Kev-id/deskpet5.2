@@ -5,7 +5,7 @@
 const ViewPerf = (() => {
   const TRANSFORM_WRAP_RE = /^<g transform="([^"]*)">([\s\S]*)<\/g>$/;
 
-  function createDomDiff(getEl) {
+  function createDomDiff(getEl, write = (el,html) => { el.innerHTML = html; }) {
     const htmlCache = new Map();
     const innerCache = new Map();
     const attrCache = new Map();
@@ -16,7 +16,7 @@ const ViewPerf = (() => {
       if (htmlCache.get(id) === next) return false;
       const el = getEl(id);
       if (!el) return false;
-      el.innerHTML = next;
+      write(el, next);
       htmlCache.set(id, next);
       innerCache.delete(id);
       return true;
@@ -38,13 +38,13 @@ const ViewPerf = (() => {
           htmlCache.set(id, next);
           return true;
         }
-        el.innerHTML = next;
+        write(el, next);
         htmlCache.set(id, next);
         innerCache.set(id, inner);
         return true;
       }
 
-      el.innerHTML = next;
+      write(el, next);
       htmlCache.set(id, next);
       innerCache.delete(id);
       return true;
@@ -91,10 +91,12 @@ const ViewPerf = (() => {
     const raf = opts.raf || (fn => requestAnimationFrame(fn));
     const nowFn = opts.now || (() => performance.now());
     let scheduled = false;
+    let suspended = false;
     let lastRun = 0;
 
     function tick(ts) {
       scheduled = false;
+      if (suspended) return;
       const now = ts || nowFn();
       if (lastRun && now - lastRun < minIntervalMs) {
         wake();
@@ -104,16 +106,22 @@ const ViewPerf = (() => {
       lastRun = now;
       const keepAlive = step(dt, now);
       if (keepAlive) wake();
-      else lastRun = 0;
     }
 
     function wake() {
-      if (scheduled) return;
+      if (scheduled || suspended) return;
       scheduled = true;
       raf(tick);
     }
 
-    return { wake, isScheduled: () => scheduled };
+    function suspend(value) {
+      if (suspended === value) return;
+      suspended = value;
+      lastRun = 0;
+      if (!suspended) wake();
+    }
+
+    return { wake, suspend, isScheduled: () => scheduled };
   }
 
   return { createDomDiff, createKeyCache, createFrameScheduler };

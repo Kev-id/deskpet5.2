@@ -62,7 +62,7 @@ const shp=s=>s.dark?'<circle r="2.1" fill="#180d1e" stroke="#060309" stroke-widt
 const draw=()=>{let h='';if(held&&held.gone&&snap){const p=held.w||inBeak(snap,held.t??1),a=Math.max(0,held.k??.55);if(a>.02)h=`<g transform="translate(${p[0].toFixed(2)} ${p[1].toFixed(2)}) scale(${a.toFixed(3)})">${shp(held)}</g>`}for(const c of chip)h+=`<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="1" fill="#8f8266" opacity="${(1-c.t*2).toFixed(2)}"/>`;return h};
 return{plan:planE,live,step,draw,glee,tilt,hop,begin(){belly=toys=full=0;eaten=0;lim=Math.max(2,Math.round(Q.full*rnd(.75,1.25)))},stop(){held=null;aim=null},get full(){return full},get eaten(){return eaten},get aim(){return held?aim:null}}})();
 const Poop=(()=>{const Q={sink:15,push:.55,size:30,life:60,flow:46};let poops=[],drops=[],spl=[],flows=[];const base=()=>PM.pos(EP||plants[0]);
-let msk=null;function mask(){const c=document.createElement('canvas');c.width=300;c.height=330;const g=c.getContext('2d',{willReadFrequently:true});g.translate(150,320);const[bx,by]=base();Cabbage.drawPlant(g,{...PM.opt(EP),bx:0});const a=g.getImageData(0,0,300,330).data;return(x,y)=>{const i=Math.round(x-bx+150),j=Math.round(y-by+320);return i>=0&&i<300&&j>=0&&j<330&&a[(j*300+i)*4+3]>120}}
+let msk=null;function mask(){msk ||= document.createElement('canvas');const g=Raster.begin(msk,300,330,true);g.translate(150,320);const[bx,by]=base();Cabbage.drawPlant(g,{...PM.opt(EP),bx:0});const a=g.getImageData(0,0,300,330).data;return(x,y)=>{const i=Math.round(x-bx+150),j=Math.round(y-by+320);return i>=0&&i<300&&j>=0&&j<330&&a[(j*300+i)*4+3]>120}}
 /*POOP*/
 const prof=t=>{const T2=Q.push;return[t<T1?ease(t/T1):t<T1+T2+.12?1:1-ease((t-T1-T2-.12)/T3),t>T1&&t<T1+T2?ease((t-T1)/.15):0,t>T1+T2&&t<T1+T2+.3?sin(PI*(t-T1-T2)/.3):0]},DUR=T1+Q.push+.12+T3+.3,tx=t=>t<T1?'气沉丹田……':t<T1+Q.push?'……':t<T1+Q.push+.4?'啪嗒':'若无其事';
 const ground=()=>{let did=0;LP=me.sc;return J(DUR,(u,t,s)=>{const[k,sh,pop]=prof(t);msg=tx(t);s.p=[me.x,me.y];s.gl=H-Q.sink*k;s.by=3*k;s.bx=-2*k;bodyP(s,-2.5+11*k,[36,-110+(s.gl-H)]);s.tail=-3+15*k+9*pop;s.ts=14+14*k+8*pop;s.R=0;s.bl=Math.max(s.bl,.38*sh+.25*pop);s.ex=.25;s.ey=-.1*k;s.bw=-1.6*sh;s.feet=BX.map(b=>[b,s.gl,0]);if(t>T1+Q.push&&!did){did=1;const a=vent(s);drops.push({x:Math.max(4,Math.min(ww-4,a[0])),y:a[1],vy:18,vx:-face*8,t:0})}},()=>{cur={...UP}})};
@@ -169,7 +169,17 @@ const snTx=()=>({hide:'蜗牛的壳从边上冒出来',out:'蜗牛探出头来',
 // ---------- 乌鸦的打算 ----------
 function arrive0(){me.out=0;C.m='w';job=null;C.stay=Gn.stay();C.big=clk-rnd(60,150);C.napAt=0;C.fromBath=-1e9;C.poopAt=clk+rnd(120,240);C.meetAt=clk+rnd(15,90);C.rolled=-1;C.eat=null;C.rest=0;cur={...UP};snap=null;bl0=null;V.still=0}
 const enter=(x,f,sc)=>{me.sc=sc??me.sc;use(me.sc);arrive0();let d=f||(x>ww/2?-1:1);if(!f&&!outer(-d))d=-d;face=d;if(outer(-d)){me.x=d>0?-80:ww+80;me.y=Math.max(60,hh*.2)}else{me.x=inW(x-d*300);me.y=-90}return wrapF(fly(x,GY,'in'),'乌鸦飞来了')};
-function arrive(sc,x){if(!me.out||Wn.on||Gn.noCrow())return;const j=sc??(Math.random()*scr.length|0);seq=[()=>{use(j);return enter(x??rnd(ww*.2,ww*.8),0,j)}]}
+// Save/load can queue an arrival before the next season or display change.
+function queueArrival(sc,x){
+ const id=scr[sc].id;
+ seq=[()=>{
+   const j=Math.max(0,scr.findIndex(s=>s.id===id));
+   use(j);
+   if(Wn.on&&x==null)return Wn.land(j);
+   return enter(x??rnd(ww*.2,ww*.8),0,j)
+ }]
+}
+function arrive(sc,x){if(!me.out||Wn.on||Gn.noCrow())return;queueArrival(sc??(Math.random()*scr.length|0),x)}
 // 飞到另一块屏幕
 const goScreen=(j,x)=>j===me.sc?[]:[()=>{const a=scr[me.sc],b=scr[j],x1=(x??rnd(b.w*.2,b.w*.8)),X=x1+b.x0-a.x0;return X>me.x!==face>0?flip(-face):null},()=>{const a=scr[me.sc],b=scr[j],x1=x??rnd(b.w*.2,b.w*.8),f=fly(x1+b.x0-a.x0,b.y0+b.h-a.y0),e=f.end;f.end=()=>{e.call(f);me.sc=j;me.x=x1;use(j);me.y=GY;snap=null;prv=from=null};return wrapF(f,'飞到另一块屏幕')}];
 const inRain=(i,x)=>Rn.at(i,x)>.04;

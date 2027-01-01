@@ -46,6 +46,9 @@ jobs:
             console.log('Version OK:', app);
           "
 
+      - name: Check repository hygiene (no archives/prebuilt binaries/oversized blobs)
+        run: npm run check:hygiene
+
       - name: Build app/ and check JS syntax
         run: npm run build
 
@@ -94,6 +97,9 @@ jobs:
 
       - name: Run CI smoke test
         run: python tests/ci/smoke_ci.py
+
+      - name: Run layer lifecycle & rendering test
+        run: python tests/ci/layers.py
 
       - name: Run season & save/load test
         run: python tests/ci/season.py

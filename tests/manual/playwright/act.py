@@ -4,7 +4,7 @@ _ROOT = Path(__file__).resolve().parents[3]
 import sys,json
 from playwright.sync_api import sync_playwright
 L=[dict(id=1,b=dict(x=0,y=0,width=1512,height=982),x0=0,x1=1512,y0=38,y1=982,top=38,fl=982,cm=50,primary=True)]
-JS="""([L,names])=>{const w=__w,out=[];w.screens(L);for(const nm of names){const [k,arg]=nm.split(':');Object.assign(w.E,{veg:1,snail:0,crow:1,pool:1,sun:1});w.reset('none');w.Nt.hr=arg=='pm'?16:9;const g0=()=>w.get(),C=w.C;w.use(0);w.arrive(0,700);
+JS=r"""([L,names])=>{const w=__w,out=[];w.screens(L);for(const nm of names){const [k,arg]=nm.split(':');Object.assign(w.E,{veg:1,snail:0,crow:1,pool:1,sun:1});w.reset('none');w.Nt.hr=arg=='pm'?16:9;const g0=()=>w.get(),C=w.C;w.use(0);w.arrive(0,700);
  const run=(s,f)=>{let e=0;for(let i=0;i<s*50;i++){if(k!='nap')w.idle=0;w.tick(.02);if(i%5==0)w.frame();if(f&&f(i))return i/50}return s};
  const o={k:nm,msgs:[],jump:0,nan:0,err:''};let pv=null,last='';try{run(6);C.poopAt=C.meetAt=C.fun=1e9;C.big=-1e9;
  if(k=='hide'||k=='poke'||k=='seeds')for(let i=0;i<6;i++)g0().seeds.push({sc:0,x:560+i*40,y:g0().scr[0].h,stuck:1,wall:0,l:i%2==1,ph:1,age:0,r:0});

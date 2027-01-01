@@ -1,4 +1,12 @@
 {
+  "sharedArt": [
+    "world/raster.js",
+    "world/svg-parts.js",
+    "world/cabbage.js",
+    "parts/creatures/crow.js"
+  ],
+  "simArt": ["parts/creatures/snail-art.js", "parts/made/old-crow.js", "parts/made/old-snail.js"],
+  "viewArt": ["parts/creatures/crow-view.js"],
   "winterParts": [
     "parts/winter/snow.js",
     "parts/winter/man.js",
@@ -6,7 +14,8 @@
     "parts/winter/win.js",
     "parts/winter/tacai.js",
     "parts/winter/frost.js",
-    "parts/winter/hivew.js"
+    "parts/winter/hivew.js",
+    "world/winter-scene.js"
   ],
   "fieldParts": [
     "parts/field/grass.js",
@@ -21,6 +30,7 @@
     "parts/field/hay.js",
     "parts/field/butt.js",
     "parts/field/fire.js",
+    "parts/field/fuel.js",
     "parts/field/sunrain.js"
   ],
   "worldMacros": {
@@ -55,6 +65,7 @@
     "parts/weather/snbeads.js",
     "parts/creatures/croak.js",
     "world/winview.js",
+    "world/field-layers.js",
     "shared/dist.js"
   ]
 }

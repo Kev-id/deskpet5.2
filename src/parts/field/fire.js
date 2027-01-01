@@ -6,21 +6,25 @@ const D=3;let TOP=132;const K={speed:30,last:1,wind:0,ash:1.6,jump:50,keep:60,fa
 // 1 草 2 散稻草 3 草捆：tau 烧多少秒，hard 多难点着，gas 放多少气，sag 烧完塌多少，em 余烬红多久
 const KD=[null,{tau:2,hard:1,gas:.62,sag:.8,em:.7},{tau:4.2,hard:1.15,gas:.72,sag:.86,em:4},{tau:17,hard:1.9,gas:.8,sag:.8,em:26}];
 let W=0,nx=0,ny=0,k,q,m,e,g,r,ash,S,lift,AH,AD,pit,wt,sm,quiet=0,fd=1,Q=[],mat,src,col,live=0,ac=0,age=0,any=0;
-function init(w,top){W=w;TOP=top||132;nx=ceil(w/D);ny=ceil(TOP/D);const n=nx*ny;k=new Uint8Array(n);q=new Float32Array(n);m=new Float32Array(n);e=new Float32Array(n);g=new Float32Array(n);r=new Float32Array(n);ash=new Float32Array(n);wt=new Float32Array(n);sm=new Float32Array(n);quiet=0;fd=1;S=new Float32Array(nx);lift=new Float32Array(nx);Q=new Float32Array(nx);mat=new Uint8Array(n*4);src=new Uint8Array(n*4);col=new Uint8Array(nx*8);AH=new Float32Array(nx);AD=new Float32Array(nx);pit=Array.from({length:nx},Math.random);for(let i=0;i<n;i++)r[i]=.65+.7*Math.random();live=any=0}
+let settling;
+function init(w,top){W=w;TOP=top||132;nx=ceil(w/D);ny=ceil(TOP/D);const n=nx*ny;k=new Uint8Array(n);q=new Float32Array(n);m=new Float32Array(n);e=new Float32Array(n);g=new Float32Array(n);r=new Float32Array(n);ash=new Float32Array(n);wt=new Float32Array(n);sm=new Float32Array(n);quiet=0;fd=1;settling=new Float64Array(nx);S=new Float32Array(nx);lift=new Float32Array(nx);Q=new Float32Array(nx);mat=new Uint8Array(n*4);src=new Uint8Array(n*4);col=new Uint8Array(nx*8);AH=new Float32Array(nx);AD=new Float32Array(nx);pit=Array.from({length:nx},Math.random);for(let i=0;i<n;i++)r[i]=.65+.7*Math.random();live=any=0}
 // 哪儿有东西能烧：f(格子横, 格子竖) 给 0–3。已经烧过的格子不动
 // 新草捆落在烧过、或正在烧的地方：它占的那几列整个从头算；底下还有火的，先烤着
 function fresh(a,b,lim=0){for(let x=max(0,floor(a/D));x<=min(nx-1,floor(b/D));x++){if(S[x]<lim)continue;let hot=lift_(x);for(let y=0;y<ny&&!hot;y++)if(g[y*nx+x]>.3)hot=1;S[x]=0;for(let y=0;y<ny;y++){const i=y*nx+x;k[i]=0;m[i]=0;e[i]=0;g[i]=0;ash[i]=0;q[i]=hot&&y<8?.7:0}}}
-function fuel(f){for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const i=y*nx+x;if(q[i]>=1)continue;const v=f(x,y);if(v!=k[i]){k[i]=v;m[i]=v?1:0;if(v)ash[i]=0;if(!v)q[i]=0}else if(v&&!m[i])m[i]=1}}
+function fuel(f){for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const i=y*nx+x;if(q[i]>=1)continue;const v=f(x,y);if(v!=k[i]){k[i]=v;m[i]=v?1:0;if(v)ash[i]=0;if(!v){q[i]=0;g[i]=0;e[i]=0}}else if(v&&!m[i])m[i]=1}}
 const lift_=x=>{for(let y=0;y<ny;y++)if(e[y*nx+x]>.05)return 1;return 0};
 function ignite(x,y,R=6){let c=0;for(let j=max(0,floor((y-R)/D));j<=min(ny-1,(y+R)/D);j++)for(let i=max(0,floor((x-R)/D));i<=min(nx-1,(x+R)/D);i++){const n=j*nx+i;if(k[n]&&m[n]>.9&&wt[n]<.25&&(i*D-x)**2+(j*D-y)**2<R*R){q[n]=1;c++}}if(c){any=1;quiet=0;fd=1}return c}
 function smoulder(x,v){const i=cl(round(x/D),0,nx-1);for(let j=0;j<3;j++)for(let a=-1;a<2;a++){const n=j*nx+cl(i+a,0,nx-1);if(k[n]&&q[n]<1&&wt[n]<.2)q[n]=max(q[n],v)}}
 const NB=[[-1,0,1],[1,0,1],[0,-1,2.1],[0,1,.55],[-1,-1,1.1],[1,-1,1.1],[-1,1,.3],[1,1,.3],[-2,0,.45],[2,0,.45]];
 function sub(d){live=0;age+=d;let hot=0;const v=K.speed/D*d;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const i=y*nx+x,t=k[i];if(!t)continue;const P=KD[t];if(wt[i]>0)wt[i]=max(0,wt[i]-d*.045);if(sm[i]>0)sm[i]=max(0,sm[i]-d*.9);
+  // Water and manual dousing reset ignition before all embers have cooled.
+  // Without this decay the hot-cell count can pin the renderer on forever.
+  if(q[i]<1&&g[i]>0){g[i]=max(0,g[i]-d/P.em*r[i]);if(g[i]>.03)hot=1}
   if(q[i]<1){let s=0;for(const[a,b,w]of NB){const X=x+a,Y=y+b;if(X<0||Y<0||X>=nx||Y>=ny)continue;const j=Y*nx+X;if(t>1&&k[j]>1&&g[j]>.25&&wt[j]<.2)s+=.3*g[j]*min(1,w);if(e[j]>.12)s+=w*min(1,e[j]*1.6)*(a?max(.12,1-K.wind*1.7*Math.sign(a)):1)}if(s)q[i]=min(1,q[i]+v*min(s,2.4)/P.hard*r[i]*max(0,1-wt[i]*2.6));else if(q[i]>.65&&t>1&&wt[i]<.15)q[i]=min(1,q[i]+d*.14*r[i]);/* 底下有火烤着的，焖一会儿自己着 */else q[i]=max(0,q[i]-d*.02);e[i]=0;continue}
   if(m[i]>0){const tau=P.tau*(t>1?K.last:1);m[i]=max(0,m[i]-d/tau*r[i]);const u=1-m[i];e[i]=min(1,u*tau/.35)*(t==3?(.35+.65*exp(-u*2.2))*min(1,m[i]*5):min(1,m[i]*2.4))*max(.15,1-wt[i]*1.5);g[i]=1;if(e[i]>.05)live++}else{e[i]=0;g[i]=max(0,g[i]-d/P.em*r[i]);if(g[i]>.03)hot=1;if(g[i]<=0)ash[i]=min(1,ash[i]+d/(t==3?22:12))}}
  gap(d);if(!live&&!hot){quiet+=d;if(quiet>K.keep)fd=max(0,fd-d/K.fade)}
  // 每一列塌多少；每一列烧多猛
- const s0=[],w=nx;for(let x=0;x<w;x++){let a=0,b=0,c=0;for(let y=0;y<ny;y++){const i=y*w+x;if(k[i]){a+=(1-m[i])*KD[k[i]].sag;b++;c+=e[i]*KD[k[i]].gas}}s0.push(b?a/b:0);Q[x]=c}
+ const s0=settling,w=nx;for(let x=0;x<w;x++){let a=0,b=0,c=0;for(let y=0;y<ny;y++){const i=y*w+x;if(k[i]){a+=(1-m[i])*KD[k[i]].sag;b++;c+=e[i]*KD[k[i]].gas}}s0[x]=b?a/b:0;Q[x]=c}
  for(let x=0;x<w;x++){let a=0,b=0;for(let z=-4;z<=4;z++){const X=x+z;if(X>=0&&X<w){a+=s0[X]*(5-abs(z));b+=5-abs(z)}}S[x]=max(S[x],a/b)}
  // 烧完的灰：薄草只剩白白一层；草捆塌下去的地方堆得厚，里头是黑炭
  for(let x=0;x<w;x++){let a=0,thick=0,left=0;for(let y=0;y<ny;y++){const i=y*w+x;if(!k[i])continue;const v=(1-m[i])*(1-g[i]*.8);if(k[i]==1)a=max(a,v);else{thick+=v;left+=1}}const h=a*3.1+17*(1-Math.exp(-thick*(left>12?.42:.6)/17));s0[x]=h;AD[x]+=(cl((thick-1.5)/9)-AD[x])*d*.8}
@@ -102,19 +106,54 @@ show:`uniform sampler2D A,Sc,M,C;uniform vec4 vw;uniform float eh,red,shim,smk,b
   vec3 ha=warm*(gl*.055+gl2*.05);c+=ha*(1.-fa);al=max(al,min(1.,max(c.r,max(c.g,c.b))*.0+al+(1.-al)*max(ha.r,0.)));
   c=1.-exp(-c*1.18);c=mix(c,c*c*(3.-2.*c),.18);al=clamp(al,0.,1.);o=vec4(min(c,vec3(al)),al);}`};
 let gl=null,PR={},V,A,Pp,T0,Dv,W=0,H=0,TX={},quad=0;const K={up:1700,vort:5,gas:.75,soot:.3,red:0,shim:.3,smoke:1,white:1,pale:.5,bright:.6,/* 用户 2026-12-31 定的 */cell:4.4,dye:1.5};
-const sh=(ty,s)=>{const x=gl.createShader(ty);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x)+s.slice(0,80));return x};
-function tex(w,h,f,l=1,mip=0){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);const F={4:[gl.RGBA16F,gl.RGBA],2:[gl.RG16F,gl.RG],1:[gl.R16F,gl.RED]}[f],L=mip?Math.min(7,Math.floor(Math.log2(Math.max(w,h)))+1):1;gl.texStorage2D(gl.TEXTURE_2D,L,F[0],w,h);const p=(a,b)=>gl.texParameteri(gl.TEXTURE_2D,a,b);p(gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:l?gl.LINEAR:gl.NEAREST);p(gl.TEXTURE_MAG_FILTER,l?gl.LINEAR:gl.NEAREST);p(gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);p(gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return{t,b,w,h}}
-const kill=o=>{if(o)for(const x of[].concat(o)){gl.deleteTexture(x.t);gl.deleteFramebuffer(x.b)}};
-function start(cv){gl=cv.getContext('webgl2',{premultipliedAlpha:true,alpha:true,antialias:false,preserveDrawingBuffer:false});if(!gl||!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))){gl=null;return false}const v=sh(gl.VERTEX_SHADER,VS);for(const k in FS){const p=gl.createProgram();gl.attachShader(p,v);gl.attachShader(p,sh(gl.FRAGMENT_SHADER,HD+FS[k]));gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)-1;i>=0;i--){const a=gl.getActiveUniform(p,i);u[a.name]=[gl.getUniformLocation(p,a.name),a.type]}PR[k]={p,u}}quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);return true}
-function size(w,h){if(!gl||w==W&&h==H)return;W=w;H=h;kill(V);kill(A);kill(Pp);kill(T0);kill(Dv);const a=Math.ceil(w/K.cell),b=Math.ceil(h/K.cell),c=Math.ceil(w/K.dye),d=Math.ceil(h/K.dye);V=[tex(a,b,2),tex(a,b,2)];Pp=[tex(a,b,1),tex(a,b,1)];Dv=tex(a,b,1);A=[tex(c,d,4,1,1),tex(c,d,4,1,1)];T0=[tex(c,d,4),tex(c,d,4)]}
+// Track resources from creation so partial shader or framebuffer failures
+// follow exactly the same teardown path as extinction and season changes.
+const resources=new Map();
+function allocate(type,...args){
+ const ref=gl['create'+type](...args);
+ if(!ref)throw Error('WebGL allocation failed: '+type);
+ resources.set(ref,type);
+ return ref
+}
+function release(ref){
+ const type=resources.get(ref);
+ if(!type)return;
+ gl['delete'+type](ref);
+ resources.delete(ref)
+}
+function dispose(){
+ if(gl&&!gl.isContextLost()){
+  gl.useProgram(null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.bindBuffer(gl.ARRAY_BUFFER,null);
+  for(const ref of resources.keys())release(ref)
+ }
+ resources.clear();
+ gl=null;PR={};TX={};quad=null;
+ V=A=Pp=T0=Dv=undefined;W=H=0
+}
+const sh=(ty,s)=>{const x=allocate('Shader',ty);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x)+s.slice(0,80));return x};
+function tex(w,h,f,l=1,mip=0){const t=allocate('Texture');gl.bindTexture(gl.TEXTURE_2D,t);const F={4:[gl.RGBA16F,gl.RGBA],2:[gl.RG16F,gl.RG],1:[gl.R16F,gl.RED]}[f],L=mip?Math.min(7,Math.floor(Math.log2(Math.max(w,h)))+1):1;gl.texStorage2D(gl.TEXTURE_2D,L,F[0],w,h);const p=(a,b)=>gl.texParameteri(gl.TEXTURE_2D,a,b);p(gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:l?gl.LINEAR:gl.NEAREST);p(gl.TEXTURE_MAG_FILTER,l?gl.LINEAR:gl.NEAREST);p(gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);p(gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const b=allocate('Framebuffer');gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return{t,b,w,h}}
+const kill=o=>{if(o)for(const x of[].concat(o)){release(x.t);release(x.b)}};
+function start(cv){
+ dispose();
+ try{return initialize(cv)}catch(error){dispose();throw error}
+}
+function initialize(cv){gl=cv.getContext('webgl2',{premultipliedAlpha:true,alpha:true,antialias:false,preserveDrawingBuffer:false});if(!gl||!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))){gl=null;return false}const v=sh(gl.VERTEX_SHADER,VS);for(const k in FS){const p=allocate('Program');gl.attachShader(p,v);gl.attachShader(p,sh(gl.FRAGMENT_SHADER,HD+FS[k]));gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)-1;i>=0;i--){const a=gl.getActiveUniform(p,i);u[a.name]=[gl.getUniformLocation(p,a.name),a.type]}PR[k]={p,u}}quad=allocate('Buffer');gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);return true}
+function size(w,h){
+ if(!gl||w==W&&h==H)return;
+ try{resize(w,h)}catch(error){dispose();throw error}
+}
+function resize(w,h){W=w;H=h;kill(V);kill(A);kill(Pp);kill(T0);kill(Dv);const a=Math.ceil(w/K.cell),b=Math.ceil(h/K.cell),c=Math.ceil(w/K.dye),d=Math.ceil(h/K.dye);V=[tex(a,b,2),tex(a,b,2)];Pp=[tex(a,b,1),tex(a,b,1)];Dv=tex(a,b,1);A=[tex(c,d,4,1,1),tex(c,d,4,1,1)];T0=[tex(c,d,4),tex(c,d,4)]}
 function run(k,to,U){const P=PR[k];gl.useProgram(P.p);let n=0;for(const i in P.u){const[l,ty]=P.u[i],v=i=='W'?[W,H]:U[i];if(ty==gl.SAMPLER_2D){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,v.t);gl.uniform1i(l,n++)}else if(ty==gl.FLOAT)gl.uniform1f(l,v);else if(ty==gl.FLOAT_VEC2)gl.uniform2f(l,...v);else gl.uniform4f(l,...v)}gl.bindFramebuffer(gl.FRAMEBUFFER,to?to.b:null);gl.viewport(0,0,to?to.w:gl.canvas.width,to?to.h:gl.canvas.height);gl.drawArrays(gl.TRIANGLES,0,3)}
-const up=(k,w,h,d,flip)=>{let o=TX[k];if(!o){o=TX[k]={t:gl.createTexture()};gl.bindTexture(gl.TEXTURE_2D,o.t);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b)}gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,!!flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!!flip);if(d instanceof Uint8Array)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,d);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,d);return o};
+const up=(k,w,h,d,flip)=>{let o=TX[k];if(!o){o=TX[k]={t:allocate('Texture')};gl.bindTexture(gl.TEXTURE_2D,o.t);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b)}gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,!!flip);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!!flip);if(d instanceof Uint8Array)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,d);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,d);return o};
 const sw=a=>{const x=a[0];a[0]=a[1];a[1]=x};
+// Pp persists across substeps. Keep an even number of warm-started passes.
+const pressureIterations=24;
 function step(dt,t,B,wind=0){if(!gl)return;gl.disable(gl.BLEND);const eh=B.ny*Burn.D,cu={dt:dt,t:t%600},E=up('src',B.nx,B.ny,B.src),Co=up('col',B.nx,2,B.col);
  run('adv',V[1],{...cu,V:V[0],A:V[0],sg:1});sw(V);run('force',V[1],{...cu,V:V[0],A:A[0],C:Co,up:K.up,vort:K.vort,wind});sw(V);
- run('div',Dv,{...cu,V:V[0],A:A[0]});for(let i=0;i<34;i++){run('jac',Pp[1],{...cu,P:Pp[0],Dv});sw(Pp)}run('grad',V[1],{...cu,P:Pp[0],V:V[0],C:Co});sw(V);
+ run('div',Dv,{...cu,V:V[0],A:A[0]});for(let i=0;i<pressureIterations;i++){run('jac',Pp[1],{...cu,P:Pp[0],Dv});sw(Pp)}run('grad',V[1],{...cu,P:Pp[0],V:V[0],C:Co});sw(V);
  run('adv',T0[0],{...cu,V:V[0],A:A[0],sg:1});run('adv',T0[1],{...cu,V:V[0],A:T0[0],sg:-1});run('mac',A[1],{...cu,V:V[0],A:A[0],F:T0[0],B:T0[1]});sw(A);run('react',A[1],{...cu,A:A[0],E,C:Co,eh,gasK:K.gas,sootK:K.soot,whK:K.white});sw(A);}
 function show(t,B,scene,view){if(!gl)return;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A[0].t);gl.generateMipmap(gl.TEXTURE_2D);const M=up('mat',B.nx,B.ny,B.mat),C=up('col',B.nx,2,B.col),Sc=up('sc',0,0,scene,1);run('show',null,{dt:0,t:t%600,A:A[0],Sc,M,C,vw:view,eh:B.ny*Burn.D,red:K.red,shim:K.shim,smk:K.smoke,pale:K.pale,bright:K.bright})}
 function clear(){if(gl)for(const x of[...V,...A,...Pp]){gl.bindFramebuffer(gl.FRAMEBUFFER,x.b);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}}
-const reset=()=>{gl=null;PR={};TX={};V=A=Pp=T0=Dv=undefined;W=H=0};
-return{K,reset,start,size,step,show,clear,get ok(){return !!gl}}})();
+return{K,dispose,start,size,step,show,clear,get ok(){return !!gl}}})();
