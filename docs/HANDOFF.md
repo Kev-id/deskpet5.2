@@ -1,6 +1,6 @@
 # DeskPet 5.0（冬）源码
 - src/world.js 世界规则、乌鸦打算、点击反应；plants.js 菜；tail.js 屏幕、鼠标、存档；view.js 画面；sim-io.js 收发；gen_main.py 生成 main.js（窗口、菜单、设置）；settings.* 设置页
-- src/parts/：crow.js 乌鸦画法（s.yw 身体转角、s.ps 头转角；同一份也嵌在 made/before-sim.js 和 made/before-view.js 里，改了要一起换）；acts.js 日常动作；crawler.js 蚯蚓（Cr）；bee.js 蜂和巢的画法（co=1 角上的巢，右上角整个翻过来画）；bees.js 蜂的行为、空巢裂缝、碎块、乌鸦挂巢的安排、蜜滴和舔蜜、蜂喝水（Bz）；hang.js 乌鸦挂巢动作（Side 腿脚、Turn 倒飞转身、Eat 吃新鲜巢、Dry 碰碎干巢、Hang 总入口），全是时间 t 的函数：隐藏页用 Hang.pose 算位置，画面页拿 snapG.hg 用 Hang.draw 画；nature.js 水坑阳光
+- src/parts/：creatures/crow.js 乌鸦画法（s.yw 身体转角、s.ps 头转角，由 manifest.json 的 sharedArt 同时装入两端，详见 [渲染性能复核](render-performance.md)）；acts.js 日常动作；crawler.js 蚯蚓（Cr）；bee.js 蜂和巢的画法（co=1 角上的巢，右上角整个翻过来画）；bees.js 蜂的行为、空巢裂缝、碎块、乌鸦挂巢的安排、蜜滴和舔蜜、蜂喝水（Bz）；hang.js 乌鸦挂巢动作（Side 腿脚、Turn 倒飞转身、Eat 吃新鲜巢、Dry 碰碎干巢、Hang 总入口），全是时间 t 的函数：隐藏页用 Hang.pose 算位置，画面页拿 snapG.hg 用 Hang.draw 画；nature.js 水坑阳光
 - 生成程序：cd src && python3 gen_main.py && python3 build.py → ../app/（gen_main.py 要用 ../old/app/main.js）
 - 打包（在 desk/ 下）：tool/node_modules/.bin/electron-packager app DeskPet5 --platform=darwin --arch=arm64 --electron-version=45.8.2 --icon=icon.icns --app-bundle-id=local.deskpet5 --app-version=5.0.0 --extend-info=old/Info.extra.xml --out=out --asar --overwrite；再 rcodesign sign（必须，GitHub indygreg/apple-platform-rs 有现成的）；zip -qry
 - Windows：--platform=win32 --arch=x64 --icon=icon.ico，不用签名
