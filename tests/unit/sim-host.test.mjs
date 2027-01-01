@@ -2,12 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { createSimSandbox, createPortChannel } = require('../../src/world/sim-host.js');
+const { runSimulation, createSimSandbox, createPortChannel } = require('../../src/world/sim-host.js');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 test('world-sim.js runs cleanly across all 4 seasons inside pure Node utilityProcess sandbox', () => {
@@ -22,7 +21,13 @@ test('world-sim.js runs cleanly across all 4 seasons inside pure Node utilityPro
   };
 
   const sandbox = createSimSandbox(deskIO);
-  vm.runInNewContext(fs.readFileSync(simPath, 'utf8'), sandbox, { filename: 'world-sim.js' });
+  const source = fs.readFileSync(simPath, 'utf8');
+  const before = new Set(Reflect.ownKeys(globalThis));
+  const first = runSimulation(source, sandbox);
+  const second = runSimulation(source, createSimSandbox(null));
+  assert.notEqual(first, second);
+  assert.notEqual(first.Wn, second.Wn);
+  assert.deepEqual(new Set(Reflect.ownKeys(globalThis)), before);
 
   assert.equal(sent[0][0], 'sim-ready');
 
