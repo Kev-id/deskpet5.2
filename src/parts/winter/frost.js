@@ -4,7 +4,8 @@ const Fr=(()=>{const{sin,cos,PI,abs,min,max,floor,ceil,hypot,exp,round}=Math,cl=
 const D={frost:1,len:1,num:1,snow:1,back:5},K={...D},A2=2;let L=[],loose=[],segs=[],glit=[],leafs=[],T=0,cold=0,warm=0,HK={},wet=null,th=null,nid=0;
 const H=()=>Snow.H;
 // ---------- 认轮廓 ----------
-function scan(t){const b=t.box,w=ceil(b.w*A2),h=ceil(b.h*A2),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(t.spr,0,0,w,h);const P=g.getImageData(0,0,w,h).data,a=(x,y)=>x<0||y<0||x>=w||y>=h?0:P[(y*w+x)*4+3],on=(x,y)=>a(x,y)>90,ux=x=>x/A2+b.x,uy=y=>y/A2+b.y,E=[],S=[],LG=[],HG=[];
+let mask;
+function scan(t){const b=t.box,w=ceil(b.w*A2),h=ceil(b.h*A2),c=mask||=document.createElement('canvas');const g=Raster.begin(c,w,h,true);g.drawImage(t.spr,0,0,w,h);const P=g.getImageData(0,0,w,h).data,a=(x,y)=>x<0||y<0||x>=w||y>=h?0:P[(y*w+x)*4+3],on=(x,y)=>a(x,y)>90,ux=x=>x/A2+b.x,uy=y=>y/A2+b.y,E=[],S=[],LG=[],HG=[];
  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){if(!on(x,y))continue;const q=hs(x,y);if(on(x-1,y)&&on(x+1,y)&&on(x,y-1)&&on(x,y+1)){if(q<.012*(t.hive?1-.75*min(1,abs((y/h-.45)*2)<.8?1:.2):1))S.push([ux(x),uy(y),hs(y,x),hs(x+5,y+9)]);continue}if(q>.42)continue;let nx=0,ny=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(!on(x+i,y+j)){nx+=i;ny+=j}const l=hypot(nx,ny)||1;E.push([ux(x),uy(y),nx/l,ny/l,hs(y+7,x),hs(x+3,y+11)])}
  // 朝上的台面：一段段连起来的上沿，太陡、太短的不要
  let op=[];for(let x=0;x<=w;x++){const Y=[];if(x<w)for(let y=0,cr=99;y<h;y++){if(on(x,y)){if(cr>=9)Y.push(y);cr=0}else cr++}const nx=[];for(const o of op){let k=-1,bd=3;Y.forEach((y,i)=>{const q=abs(y-o.y);if(q<bd){bd=q;k=i}});if(k>=0){o.y=Y[k];o.p.push(Y[k]);Y.splice(k,1);nx.push(o)}else if(o.p.length>=7)LG.push(o)}for(const y of Y)nx.push({x,y,p:[y]});op=nx}
@@ -17,12 +18,12 @@ function scan(t){const b=t.box,w=ceil(b.w*A2),h=ceil(b.h*A2),c=document.createEl
 // ---------- 一样东西 ----------
 function add(o){const t={id:++nid,x:0,y:0,q:3,fr:0,caps:[],ic:[],wob:0,k:1,ox:0,rt:0,mx:24,...o};L.push(t);bake(t);return t}
 // 图变了就重画、重认；冰溜子和雪只在 hang() 时重新安排
-function bake(t){const b=t.box,c=t.spr||(t.spr=document.createElement('canvas'));c.width=ceil(b.w*t.q);c.height=ceil(b.h*t.q);const g=c.getContext('2d',{willReadFrequently:true});g.setTransform(t.q,0,0,t.q,-b.x*t.q,-b.y*t.q);t.render(g);t.sc=scan(t);t.lv=-1}
+function bake(t){const b=t.box,c=t.spr||(t.spr=document.createElement('canvas'));const g=Raster.begin(c,ceil(b.w*t.q),ceil(b.h*t.q),true);g.save();g.setTransform(t.q,0,0,t.q,-b.x*t.q,-b.y*t.q);t.render(g);g.restore();t.sc=scan(t);t.lv=-1}
 function hang(t){const o=t.ic,oc=t.caps;t.caps=t.snow?t.sc.led.filter(l=>t.y+l.p[l.n>>1]>H()-150).map(l=>{const w=oc.find(c=>abs(c.x-l.x)<4&&abs(c.p[0]-l.p[0])<5);return{...l,a:w?w.a:0}}):[];
  let m=t.sc.HG.filter(p=>t.y+p[1]<H()-16);const N=round(t.mx*K.num);t.ic=m.slice(0,N).map((p,i)=>{const z=p[3],l=min(5+24*z**1.7,max(4,(min(t.hive?p[2]:max(p[2],30),H()-t.y-p[1])-3)*.7)),w=o.find(q=>hypot(q.x-p[0],q.y-p[1])<4);return{x:p[0],y:p[1]-.8,l,z,s:hs(i,t.id),g:w?w.g:0,v:.6+.8*hs(i+9,t.id)}})}
 const wOf=i=>1.25+i.l*K.len*.082+i.z*.95,thick=i=>wOf(i)*min(1,.35+i.g)>2.55;
 // ---------- 画霜：图上先盖一层白，再顺着边往外长针 ----------
-function frostOn(t){const lv=round(t.fr*t.k*24);if(lv===t.lv)return;t.lv=lv;const f=lv/24*K.frost,b=t.box,c=t.cmp||(t.cmp=document.createElement('canvas'));c.width=t.spr.width;c.height=t.spr.height;const g=c.getContext('2d');g.drawImage(t.spr,0,0);if(f<=0)return;g.globalCompositeOperation='source-atop';g.fillStyle=`rgba(214,229,243,${((t.hive?.2:.32)*min(1.3,f)).toFixed(3)})`;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';g.setTransform(t.q,0,0,t.q,-b.x*t.q,-b.y*t.q);g.lineCap='round';
+function frostOn(t){const lv=round(t.fr*t.k*24);if(lv===t.lv)return;t.lv=lv;const f=lv/24*K.frost,b=t.box,c=t.cmp||(t.cmp=document.createElement('canvas'));const g=Raster.begin(c,t.spr.width,t.spr.height);g.drawImage(t.spr,0,0);if(f<=0)return;g.globalCompositeOperation='source-atop';g.fillStyle=`rgba(214,229,243,${((t.hive?.2:.32)*min(1.3,f)).toFixed(3)})`;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';g.setTransform(t.q,0,0,t.q,-b.x*t.q,-b.y*t.q);g.lineCap='round';
  const nd=k=>{g.beginPath();for(const e of t.sc.E){const u=cl((f*1.15-e[4])*3);if(u<=0)continue;const up=.75+.45*max(0,-e[3]),l=(.7+2*e[5]**2)*u*up*k,a=(e[5]-.5)*1.1,ca=cos(a),sa=sin(a),x=e[2]*ca-e[3]*sa,y=e[2]*sa+e[3]*ca;g.moveTo(e[0]-x*.5,e[1]-y*.5);g.lineTo(e[0]+x*l,e[1]+y*l)}};
  nd(1);g.strokeStyle='rgba(98,130,168,.5)';g.lineWidth=1;g.stroke();g.strokeStyle='#F6FAFE';g.lineWidth=.55;g.stroke();
  g.beginPath();for(const s of t.sc.S){if(s[2]>f*.95)continue;const r=.45+.55*s[3],a=s[3]*6;for(let i=0;i<3;i++){const x=cos(a+i*PI/3)*r,y=sin(a+i*PI/3)*r;g.moveTo(s[0]-x,s[1]-y);g.lineTo(s[0]+x,s[1]+y)}}g.strokeStyle='rgba(250,253,255,.85)';g.lineWidth=.34;g.stroke()}

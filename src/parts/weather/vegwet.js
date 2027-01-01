@@ -3,15 +3,25 @@ const mkVegW=()=>{const {sin,cos,PI,min,max,abs,sqrt,floor,hypot,exp}=Math,cl=v=
 const D={jig:1.3,rad:11,hit:1,num:1.7,spd:1,fj:1,lj:1,fh:2.1,pet:3.4},B={op:.54,lens:.8,hi:.4,size:.85,trail:.6,num:1.7,grow:.8,spd:1,stick:1.2,spl:.7,sa:.55};
 let X=0,o=null,ref=null,k=2,sp=null,cur=null,wq=-1,G=[],out=[],bd=[],fall=[],jl=[],pt=[],sd=[],wet=0,T=0,kind='cabbage',st='full',br=null,heavyT=0,tips=[],els=[],ev=new Map(),lost={},tot=0,off=0,age=-1,bare=0,rT=0;
 const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=max(1,Math.ceil(w));c.height=max(1,Math.ceil(h));return c};
-function render(full=1){if(!sp||sp.width!==Math.ceil(WD*k)||full)sp=cvs(WD*k,(UP+DN)*k);const g=sp.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,sp.width,sp.height);g.setTransform(k,0,0,k,WD/2*k,UP*k);const q={...o,grids:[],lost};if(br)Object.assign(q,{brk:{a:br.a,dry:1,up:1,low:1},rel:br.rel,bx:0});tips=Cabbage.drawPlant(g,q);G=q.grids;
+function render(){
+ sp ||= document.createElement('canvas');
+ const g=Raster.begin(sp,Math.ceil(WD*k),Math.ceil((UP+DN)*k));
+ g.setTransform(k,0,0,k,WD/2*k,UP*k);const q={...o,grids:[],lost};if(br)Object.assign(q,{brk:{a:br.a,dry:1,up:1,low:1},rel:br.rel,bx:0});tips=Cabbage.drawPlant(g,q);
+ // A shed leaf changes the draw order. Keep beads attached by leaf identity.
+ if(bd.length)bd=bd.filter(b=>{
+   const prev=G[b.n];
+   b.n=q.grids.findIndex(l=>prev&&l.rank===prev.rank&&l.cot===prev.cot&&(!l.cot||Math.sign(l.sp)===Math.sign(prev.sp)));
+   return b.n>=0;
+ });
+ G=q.grids;
  out=G.map(L=>{const e=[],g=L.g,p=q=>e.push([q[3],q[4]]);for(let i=0;i<=L.NS;i++)p(g[i][0]);for(let i=1;i<=L.NU;i++)p(g[L.NS][i]);for(let i=L.NS-1;i>=0;i--)p(g[i][L.NU]);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const v of e){a=min(a,v[0]);c=max(c,v[0]);b=min(b,v[1]);d=max(d,v[1])}return{e,b:[a,b,c,d]}});wq=-1;if(st=='bloom'&&age<0)layers()}
 // 开花的菜拆成几层：后面的叶子、花茎、前面的叶子，中间每朵花每片茎叶各一张小图
 let LY=null,AT=null,LW=null,AW=null;
-function layers(){const lay=x=>{const c=cvs(WD*k,(UP+DN)*k),g=c.getContext('2d');g.setTransform(k,0,0,k,WD/2*k,UP*k);Cabbage.drawPlant(g,{...o,...x});return c},cap=[];LY=[lay({part:1}),lay({noLeaf:1,cap}),lay({part:2,noStem:1})];
- let x=0,y=0,rh=0;const mw=2000;els=cap.map(e=>{const R=e.t=='l'?e.r*1.25+3:e.r*1.9+3,S=Math.ceil(R*2*k);if(x+S>mw){x=0;y+=rh;rh=0}let no=0;for(let q=lost[e.id]||0;q;q&=q-1)no++;const p={no,t:e.t,r:e.r,d:e.d,z:e.z,a:e.a,sq:e.sq,id:e.id,x:(e.m.a*e.x+e.m.c*e.y+e.m.e)/k-WD/2,y:(e.m.b*e.x+e.m.d*e.y+e.m.f)/k-UP,R,S,ax:x,ay:y,e};x+=S;rh=max(rh,S);return p});AT=cvs(mw,y+rh);const g=AT.getContext('2d');for(const p of els)cell(g,p);LW=null}
+function layers(){let index=0;const lay=x=>{const c=LY?.[index++]||document.createElement('canvas'),g=Raster.begin(c,sp.width,sp.height);g.setTransform(k,0,0,k,WD/2*k,UP*k);Cabbage.drawPlant(g,{...o,...x});return c},cap=[];LY=[lay({part:1}),lay({noLeaf:1,cap}),lay({part:2,noStem:1})];
+ let x=0,y=0,rh=0;const mw=2000;els=cap.map(e=>{const R=e.t=='l'?e.r*1.25+3:e.r*1.9+3,S=Math.ceil(R*2*k);if(x+S>mw){x=0;y+=rh;rh=0}let no=0;for(let q=lost[e.id]||0;q;q&=q-1)no++;const p={no,t:e.t,r:e.r,d:e.d,z:e.z,a:e.a,sq:e.sq,id:e.id,x:(e.m.a*e.x+e.m.c*e.y+e.m.e)/k-WD/2,y:(e.m.b*e.x+e.m.d*e.y+e.m.f)/k-UP,R,S,ax:x,ay:y,e};x+=S;rh=max(rh,S);return p});AT ||= document.createElement('canvas');const g=Raster.begin(AT,mw,y+rh);for(const p of els)cell(g,p);if(LW)LW.q=-1}
 // 一朵花自己的小图；掉了瓣就只重画这一格
 function cell(g,p,a=0){g.save();g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(p.ax,p.ay,p.S,p.S);g.clip();g.clearRect(p.ax,p.ay,p.S,p.S);g.setTransform(k,0,0,k,p.ax+p.S/2-p.e.x*k,p.ay+p.S/2-p.e.y*k);p.e.f(g,lost[p.id]||0);if(a){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=`rgba(10,44,40,${a})`;g.fillRect(p.ax,p.ay,p.S,p.S)}g.restore()}
-const tint=(c,a)=>{const n=cvs(c.width,c.height),g=n.getContext('2d');g.drawImage(c,0,0);if(a){g.globalCompositeOperation='source-atop';g.fillStyle=`rgba(10,44,40,${a})`;g.fillRect(0,0,n.width,n.height)}return n};
+const tint=(c,a,n=document.createElement('canvas'))=>{const g=Raster.begin(n,c.width,c.height);g.drawImage(c,0,0);if(a){g.globalCompositeOperation='source-atop';g.fillStyle=`rgba(10,44,40,${a})`;g.fillRect(0,0,n.width,n.height)}return n};
 // 一朵花、一片叶被砸一下：先往下一沉，再抖几下停住
 const wob=e=>e.a*exp(-e.t*(e.l?4.6:5.4))*sin(e.t*(e.l?17:23)+.0)*(e.l?.2*D.lj:.42*D.fj);
 const NP=()=>kind=='lettuce'?21:4,_1=0;
@@ -41,8 +51,8 @@ function step(d){T+=d;const I=Rain.inten(X),K=Rain.K,on=I>.03?I:0;wet=cl(wet+(on
 const HOLD={on:true};
 // ---- 画 ----
 let mk=null,tmp=null;
-function draw(g,H){const q=Math.round(wet*8);if(q!==wq){wq=q;if(!cur||cur.width!==sp.width||cur.height!==sp.height)cur=cvs(sp.width,sp.height);const c=cur.getContext('2d');c.globalCompositeOperation='copy';c.drawImage(sp,0,0);if(q){c.globalCompositeOperation='source-atop';c.fillStyle=`rgba(10,44,40,${(q/8*.2).toFixed(3)})`;c.fillRect(0,0,cur.width,cur.height)}}
- g.save();g.translate(0,H);if(st!='bloom'||age>=0)g.drawImage(cur,-WD/2,-UP,WD,UP+DN);else{if(!LW||LW.q!==q){const a=+(q/8*.2).toFixed(3);LW=LY.map(c=>tint(c,a));AW=tint(AT,a);LW.q=q;LW.a=a}const lay=c=>g.drawImage(c,-WD/2,-UP,WD,UP+DN),el=f=>els.forEach((e,i)=>{if(!f(e))return;const v=ev.get(i),w=v?wob(v):0,l=e.t=='l';g.save();if(l){g.translate(e.x,e.y);g.rotate(w*e.d)}else{g.translate(e.x+e.r*.8*w,e.y+e.r*(.8+.7*abs(w)));g.rotate(w);g.translate(0,-e.r*.8)}g.drawImage(AW,e.ax,e.ay,e.S,e.S,-e.R,-e.R,e.S/k,e.S/k);g.restore()});
+function draw(g,H){const q=Math.round(wet*8);if((st!='bloom'||age>=0)&&q!==wq){wq=q;if(!cur||cur.width!==sp.width||cur.height!==sp.height)cur=cvs(sp.width,sp.height);const c=cur.getContext('2d');c.globalCompositeOperation='copy';c.drawImage(sp,0,0);if(q){c.globalCompositeOperation='source-atop';c.fillStyle=`rgba(10,44,40,${(q/8*.2).toFixed(3)})`;c.fillRect(0,0,cur.width,cur.height)}}
+ g.save();g.translate(0,H);if(st!='bloom'||age>=0)g.drawImage(cur,-WD/2,-UP,WD,UP+DN);else{if(!LW||LW.q!==q){const a=+(q/8*.2).toFixed(3);LW=LY.map((c,i)=>tint(c,a,LW?.[i]));AW=tint(AT,a,AW||undefined);LW.q=q;LW.a=a}const lay=c=>g.drawImage(c,-WD/2,-UP,WD,UP+DN),el=f=>els.forEach((e,i)=>{if(!f(e))return;const v=ev.get(i),w=v?wob(v):0,l=e.t=='l';g.save();if(l){g.translate(e.x,e.y);g.rotate(w*e.d)}else{g.translate(e.x+e.r*.8*w,e.y+e.r*(.8+.7*abs(w)));g.rotate(w);g.translate(0,-e.r*.8)}g.drawImage(AW,e.ax,e.ay,e.S,e.S,-e.R,-e.R,e.S/k,e.S/k);g.restore()});
   lay(LW[0]);el(e=>e.t=='l'&&e.z<0);lay(LW[1]);el(e=>e.t=='l'&&e.z>=0);el(e=>e.t=='f');lay(LW[2])}
  // 局部轻颤：把雨点砸到的那一小块挪一点点，边上渐隐
  const R=D.rad,S=Math.ceil(R*2*k);if(D.jig>0&&jl.length){if(!mk||mk.width!==S){mk=cvs(S,S);tmp=cvs(S,S);const c=mk.getContext('2d'),r=c.createRadialGradient(S/2,S/2,S*.14,S/2,S/2,S/2);r.addColorStop(0,'#000');r.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=r;c.fillRect(0,0,S,S)}const c=tmp.getContext('2d');for(const j of jl){const y=1.15*D.jig*j.a*exp(-j.t*9)*sin(j.t*j.f+.3);if(abs(y)<.04)continue;c.globalCompositeOperation='copy';c.drawImage(st=='bloom'&&age<0?LW[2]:cur,(j.x+WD/2-R)*k,(j.y+UP-R)*k,S,S,0,0,S,S);c.globalCompositeOperation='destination-in';c.drawImage(mk,0,0);g.drawImage(tmp,j.x-R,j.y-R+y,R*2,R*2)}}
@@ -53,6 +63,6 @@ function draw(g,H){const q=Math.round(wet*8);if(q!==wq){wq=q;if(!cur||cur.width!
  g.restore()}
 function drop(g,a,b,r0,st){const r=r0*B.size,rx=r*(1-.12*st),ry=r*(1+.32*st);g.beginPath();g.ellipse(a,b,rx,ry,0,0,7);g.fillStyle=`rgba(205,230,242,${B.op})`;g.fill();const q=g.createLinearGradient(0,b-ry,0,b+ry);q.addColorStop(0,`rgba(12,30,14,${.5*B.lens})`);q.addColorStop(.45,`rgba(12,30,14,${.08*B.lens})`);q.addColorStop(.6,'rgba(240,255,225,0)');q.addColorStop(1,`rgba(240,255,225,${.8*B.lens})`);g.fillStyle=q;g.fill();g.fillStyle=`rgba(255,255,255,${B.hi})`;g.beginPath();g.ellipse(a-rx*.34,b-ry*.42,rx*.2,ry*.16,-.5,0,7);g.fill()}
 // 换成这一刻的菜。花瓣掉了哪几瓣由世界那边说了算，这里只管让它飘下来
-let ok='';const bind=(o1,x)=>{X=x;const{lost:l1,...r}=o1,k1=JSON.stringify(r);if(k1!==ok){const s0=st;ok=k1;o=r;kind=o.kind;st=o.w>=.45?'dry':o.b>=1&&!(o.w>.05)&&!o.brk&&!o.lay&&!o.bx?'bloom':'full';if(!sp)lost={...(l1||{})};if(st!='bloom'){els=[];ev.clear()}render(0);if(s0!=st)jl=[]}
+let ok='';const bind=(o1,x)=>{X=x;const{lost:l1,...r}=o1,k1=JSON.stringify(r);if(k1!==ok){const s0=st;ok=k1;o=r;kind=o.kind;st=o.w>=.45?'dry':o.b>=1&&!(o.w>.05)&&!o.brk&&!o.lay&&!o.bx?'bloom':'full';if(!sp)lost={...(l1||{})};if(st!='bloom'){els=[];ev.clear();LY=LW=AT=AW=null}render();if(s0!=st)jl=[]}
  if(l1&&st=='bloom')for(const e of els){const a=l1[e.id]||0,b=lost[e.id]||0;if(a!==b&&(a|b)===a){for(let i=0;i<NP();i++)if((a&~b)>>i&1){const N=NP(),an=e.a+(N>4?(i<13?i/13*2*PI+1:(i-13)/8*2*PI+.62):(i+1)*PI/2),L=e.r*(N>4&&i>12?.62:1);if(pt.length<90)pt.push({x:e.x+sin(an)*L*.6,y:e.y-cos(an)*L*.6*e.sq,vx:rnd(-14,14),r:an+PI/2,w:rnd(-5,5),p:rnd(0,6),t:0,g:0,l:L,th:N>4})}lost[e.id]=a;cell(AT.getContext('2d'),e);if(AW)cell(AW.getContext('2d'),e,LW?LW.a:0)}}};
 return{shake(){for(const b of bd){if(b.p&&b.al>.3&&!b.x)fall.push({n:b.n,x:b.p[3]+rnd(-3,3),y:b.p[4],v:-rnd(20,90),r:b.r})}bd=[];for(let i=0;i<els.length;i++)if(Math.random()<.5)ev.set(i,{t:0,l:els[i].t=='l',a:.8})},bind,step,draw,scale,get left(){return bd.length+pt.length+fall.length+(wet>.05?1:0)}}};

@@ -15,7 +15,7 @@ function render(g){if(!N)return;const C=N.cells,ds=N.frz;const O=[],I=[];for(con
  if(N.co){const q=Bee.cells(N.size,N.dh,1);g.save();g.scale(N.co,1);paint(g,Bee.comb(q,N.dh,0));g.restore()}else paint(g,Bee.nest(N.size,N.emp?.45:N.dh||0));if(N.emp||N.emp1)paint(g,Bee.draw(C,.5,.35*(N.emp||0)));if(O.length&&ds>0){paint(g,Bee.draw(O,.35,ds*.85));g.fillStyle=`rgba(158,176,200,${.3*ds})`;for(const c of O){g.beginPath();for(let i=0;i<6;i++){const a=PI/6+i*PI/3;g.lineTo(c.x+cos(a)*2.9,c.y+sin(a)*2.9)}g.fill()}}
  const P=N.L.filter(on);if(!P.length)return;
  // 壳单独画一张，再整张打上圆鼓鼓的明暗
- const b=N.box,q=3;sh=sh||document.createElement('canvas');sh.width=Math.ceil(b.w*q);sh.height=Math.ceil(b.h*q);const s=sh.getContext('2d');s.setTransform(q,0,0,q,-b.x*q,-b.y*q);
+ const b=N.box,q=3;sh=sh||document.createElement('canvas');const s=Raster.begin(sh,Math.ceil(b.w*q),Math.ceil(b.h*q));s.setTransform(q,0,0,q,-b.x*q,-b.y*q);
  for(const p of P){poly(s,p,ez(p.k),.9);s.fillStyle='#35180C';s.fill()}
  for(const p of P){const k=ez(p.k);poly(s,p,k,-.1);s.fillStyle=mixc(mixc('#6A2F17','#A3552D',p.h),'#C07A45',(K.tone-1)*.8);s.fill();s.strokeStyle='rgba(48,20,9,.6)';s.lineWidth=.55;s.stroke();
   s.beginPath();s.arc(p.x-p.r*.06,p.y+p.r*.1,p.r*.72*k,PI*1.1,PI*1.62);s.strokeStyle=`rgba(236,170,118,${.12+.6*hs(p.s*40,p.h*30)**1.5})`;s.lineWidth=.8;s.lineCap='round';s.stroke();

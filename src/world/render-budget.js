@@ -13,10 +13,8 @@ const RenderBudget = (() => {
   function syncCanvasBuffer(canvas, needed, width, height) {
     if (!canvas) return false;
     if (!needed) {
-      if (canvas.width !== 1 || canvas.height !== 1) {
-        canvas.width = 1;
-        canvas.height = 1;
-      }
+      if (canvas.width !== 1) canvas.width = 1;
+      if (canvas.height !== 1) canvas.height = 1;
       if (canvas.style && canvas.style.display !== 'none') {
         canvas.style.display = 'none';
       }
@@ -26,8 +24,8 @@ const RenderBudget = (() => {
     const h = Math.max(1, Math.ceil(height));
     let resized = false;
     if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
       resized = true;
     }
     if (canvas.style && canvas.style.display !== '') {

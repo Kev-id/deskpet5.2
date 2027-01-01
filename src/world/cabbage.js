@@ -13,6 +13,7 @@ const Cabbage = (() => {
   };
   const stage = (kind, t) => STAGES[kind].filter(s => t >= s[0]).pop()[1];
 
+  let biteCanvas;
   const cache = {}, dropH = (i, s) => { const v = sin(i * 12.9 + s * 4.7) * 43758.5; return v - Math.floor(v); };   // 冬天落叶：每片叶子一个数，小的先掉
   function leaves(kind, seed) {
     const key = kind + seed; if (cache[key]) return cache[key];
@@ -173,7 +174,10 @@ const Cabbage = (() => {
       if (o.map && o.map.rank === l.rank) o.map.at = at0;
       // 一口一口咬掉的：这片叶子先画到旁边一张纸上，挖掉小圆，再贴回来
       const BT = o.bites && !l.cot && !fall && o.bites[l.rank]; let C0 = null;
-      if (BT && BT.length) { C0 = ctx; const M = ctx.getTransform(), c = document.createElement('canvas'); c.width = ctx.canvas.width; c.height = ctx.canvas.height; ctx = c.getContext('2d'); ctx.setTransform(M); }
+      if (BT && BT.length) { C0 = ctx; const M = ctx.getTransform();
+        biteCanvas ||= document.createElement('canvas');
+        ctx = Raster.begin(biteCanvas, ctx.canvas.width, ctx.canvas.height);
+        ctx.save(); ctx.setTransform(M); }
       // 上色
       const tone = l.cot ? 0 : cl((l.tone || 0));
       const young = 1 - ss(.2, .8, g);
@@ -214,7 +218,7 @@ const Cabbage = (() => {
       ctx.fillStyle = `rgba(${mixc(rib, body, l.cot ? .55 : cab ? .06 : .2).map(Math.round)},.95)`; ctx.fill();
       if (NQ) { ctx.beginPath(); edge.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[3], p[4])); ctx.closePath(); ctx.clip(); ctx.lineJoin = 'round'; for (const [lw, c] of [[max(1.7, P * .028), mixc(body, [236, 240, 190], .5)], [max(1.1, P * .016), mixc(body, [44, 78, 34], .55)]]) for (const Q of NQ) { ctx.beginPath(); Q.slice(0, 45).forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](...p)); ctx.strokeStyle = rgbs(c); ctx.lineWidth = lw; ctx.stroke(); } ctx.restore(); }
       if (C0) { const pt = BT.map(b => { const p = at0(b[0], b[1]); return [p[0], p[1], b[2] * P]; }), dot = (w, c) => { ctx.beginPath(); for (const p of pt) { ctx.moveTo(p[0] + p[2] + w, p[1]); ctx.arc(p[0], p[1], p[2] + w, 0, 7); } ctx.fillStyle = c; ctx.fill(); };
-        ctx.globalCompositeOperation = 'source-atop'; dot(P * .013, rgbs(mixc(body, [240, 243, 200], .62))); dot(P * .0055, rgbs(mixc(body, [44, 78, 34], .55))); ctx.globalCompositeOperation = 'destination-out'; dot(0, '#000'); const c = ctx.canvas; ctx = C0; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore(); }
+        ctx.globalCompositeOperation = 'source-atop'; dot(P * .013, rgbs(mixc(body, [240, 243, 200], .62))); dot(P * .0055, rgbs(mixc(body, [44, 78, 34], .55))); ctx.globalCompositeOperation = 'destination-out'; dot(0, '#000'); const c = ctx.canvas; ctx.restore(); ctx = C0; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.restore(); }
       ctx.globalAlpha = 1;
     }
     // 种皮：挂在子叶上，展开时掉下来

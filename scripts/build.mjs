@@ -106,6 +106,7 @@ function appendWorldCore(bundle) {
 
 function buildWorldBundles() {
   const sim = new SourceMapBundle('world-sim.js');
+  sim.append(rd('world/raster.js') + '\n', '../src/world/raster.js');
   sim.append(replaceCabbage(rd('parts/made/before-sim.js')), '../src/parts/made/before-sim.js');
   sim.append(rd('parts/creatures/bee.js') + ';\n', '../src/parts/creatures/bee.js');
   appendWinterBundle(sim);
@@ -123,6 +124,7 @@ function buildWorldBundles() {
 
   const view = new SourceMapBundle('world-view.js');
   view.append(rd('world/render-budget.js'), '../src/world/render-budget.js');
+  view.append(rd('world/raster.js') + '\n', '../src/world/raster.js');
   view.append(replaceCabbage(rd('parts/made/before-view.js')), '../src/parts/made/before-view.js');
   view.append(rd('parts/creatures/bee.js') + ';\n', '../src/parts/creatures/bee.js');
   appendWinterBundle(view);

@@ -7,11 +7,11 @@ function shape(l,k){if(l){for(const[c,w]of[['rgba(110,122,116,.6)',1.9],['rgba(2
  else if(k){x.fillStyle='#180d1e';x.strokeStyle='#8c7a99';x.lineWidth=.45;x.beginPath();x.arc(0,0,2.1,0,7);x.fill();x.stroke();x.fillStyle='rgba(176,150,192,.8)';x.beginPath();x.arc(-.7,-.8,.6,0,7);x.fill()}
  else{x.fillStyle='#8a4f2a';x.strokeStyle='#4f2c14';x.lineWidth=.7;x.beginPath();x.arc(0,0,2.6,0,7);x.fill();x.stroke()}}
 // 烤焦：从外叶往里，边上先黑
-const CM=new Map();function char(g,k,w,up){const W=Math.ceil(w/2),H=Math.ceil((up+4)/2),key=[k,W,H].join();let m=CM.get(key);if(!m){if(CM.size>12)CM.clear();const R=(x,y)=>{const v=Math.sin(x*12.99+y*78.2)*43758.5;return v-Math.floor(v)},vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return(R(i,j)*(1-u)+R(i+1,j)*u)*(1-v)+(R(i,j+1)*(1-u)+R(i+1,j+1)*u)*v},cl=v=>Math.min(1,Math.max(0,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};m=document.createElement('canvas');m.width=W;m.height=H;const c=m.getContext('2d'),I=c.createImageData(W,H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x*2-w/2,Y=y*2-up,r=Math.hypot(X,(Y+66)*.95),n=vn(x*.9,y*.9)*.22+vn(x*.26,y*.26+9)*.34,core=ez((34-r)/16),v=k*1.75*(.42+ez((r-26)/34)*.75+ez((Y+34)/26)*.4-n)*(1-core*(1-ez((k-.7)/.3)*.9))+(k>.7?(k-.7)*4.4:0),a=cl(v*1.25-.12),u=cl(v*1.1-.42),o=(y*W+x)*4;I.data[o]=124+(20-124)*u;I.data[o+1]=82+(16-82)*u;I.data[o+2]=32+(14-32)*u;I.data[o+3]=255*Math.min(.96,a)}c.putImageData(I,0,0);CM.set(key,m)}g.save();g.globalCompositeOperation='source-atop';g.imageSmoothingEnabled=true;g.drawImage(m,-w/2,-up,W*2,H*2);g.restore()}
+const CM=new Map();function char(g,k,w,up){const W=Math.ceil(w/2),H=Math.ceil((up+4)/2),key=[k,W,H].join();let m=CM.get(key);if(!m){if(CM.size>=12)CM.delete(CM.keys().next().value);const R=(x,y)=>{const v=Math.sin(x*12.99+y*78.2)*43758.5;return v-Math.floor(v)},vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return(R(i,j)*(1-u)+R(i+1,j)*u)*(1-v)+(R(i,j+1)*(1-u)+R(i+1,j+1)*u)*v},cl=v=>Math.min(1,Math.max(0,v)),ez=v=>{v=cl(v);return v*v*(3-2*v)};m=document.createElement('canvas');m.width=W;m.height=H;const c=m.getContext('2d'),I=c.createImageData(W,H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x*2-w/2,Y=y*2-up,r=Math.hypot(X,(Y+66)*.95),n=vn(x*.9,y*.9)*.22+vn(x*.26,y*.26+9)*.34,core=ez((34-r)/16),v=k*1.75*(.42+ez((r-26)/34)*.75+ez((Y+34)/26)*.4-n)*(1-core*(1-ez((k-.7)/.3)*.9))+(k>.7?(k-.7)*4.4:0),a=cl(v*1.25-.12),u=cl(v*1.1-.42),o=(y*W+x)*4;I.data[o]=124+(20-124)*u;I.data[o+1]=82+(16-82)*u;I.data[o+2]=32+(14-32)*u;I.data[o+3]=255*Math.min(.96,a)}c.putImageData(I,0,0);CM.set(key,m)}g.save();g.globalCompositeOperation='source-atop';g.imageSmoothingEnabled=true;g.drawImage(m,-w/2,-up,W*2,H*2);g.restore()}
 function sprite(p,k,pt){const P=100,o=pt?{...p.o,part:pt}:p.o,id=pt==2?p.id+'f':p.id,tall=P*(o.b?o.boltH+.5:1.5),wide=o.tilt||o.lay||o.brk||o.bx,w=wide?2*Math.max(tall,P*1.6)*1.15:P*4,up=tall+(o.wall?P*.3:0),dn=o.clod?P*.4:o.wall&&!p.cn?P*(o.lay?2.4:.7):o.cut?4:0,key=JSON.stringify(o)+k;
  let e=C.get(id);if(!e){e={sn:p.sn};C.set(id,e);if(p.from){const f=C.get(p.from);if(f&&f.c)e.pv={c:f.c,x:f.x,y:f.y,w:f.w,up:f.up,h:f.h,t:performance.now()}}}
  if(e.sn!==p.sn){e.sn=p.sn;if(e.c)e.pv={c:e.c,x:e.x,y:e.y,w:e.w,up:e.up,h:e.h,t:performance.now()};e.c=null}
- const nw=performance.now();if(e.key!==key&&e.c&&o.mouth&&e.part===pt&&nw-e.at<30){dirty=true}else if(e.key!==key||!e.c){e.key=key;e.at=nw;e.part=pt;const c=e.c||(e.c=document.createElement('canvas')),g=c.getContext('2d');c.width=w*k;c.height=(up+dn)*k;g.scale(k,k);g.translate(w/2,up);if(o.wall){g.beginPath();g.rect(o.wall>0?0:-w,-up,w,up+dn);g.clip()}Cabbage.drawPlant(g,o);if(o.sco)char(g,o.sco,w,up)}
+ const nw=performance.now();if(e.key!==key&&e.c&&o.mouth&&e.part===pt&&nw-e.at<30){dirty=true}else if(e.key!==key||!e.c){e.key=key;e.at=nw;e.part=pt;const c=e.c||(e.c=document.createElement('canvas')),g=Raster.begin(c,w*k,(up+dn)*k);g.save();g.scale(k,k);g.translate(w/2,up);if(o.wall){g.beginPath();g.rect(o.wall>0?0:-w,-up,w,up+dn);g.clip()}Cabbage.drawPlant(g,o);if(o.sco)char(g,o.sco,w,up);g.restore()}
  e.x=p.x;e.y=p.y;e.w=w;e.up=up;e.h=up+dn;e.used=1;const f=e.pv?Math.min(1,(performance.now()-e.pv.t)/600):1;
  x.save();x.translate(p.x+p.ox,p.y+p.oy);x.rotate(p.rt);x.scale(p.sx,p.sy);x.globalAlpha=p.al*(1-(1-f)*(1-f));x.drawImage(e.c,-w/2,-up,w,up+dn);x.restore();
  if(e.pv){const v=e.pv;x.save();x.globalAlpha=1-f;x.drawImage(v.c,v.x+(p.fr?p.x-(v.x0??=p.x):0)-v.w/2,v.y+(p.fr?p.y-(v.y0??=p.y):0)-v.up,v.w,v.h);x.restore();if(f>=1)e.pv=null;else dirty=true}}
@@ -20,6 +20,7 @@ const seaAt=x=>{const p=V.sea;if(!p)return 0;const u=(x-p.x)/p.rx;if(Math.abs(u)
 const wetPl=p=>V.rn&&!p.fr&&!p.o.wall&&!p.o.bk&&!p.o.tilt&&!p.o.cut&&!(V.fg&&V.fg.lf===p.id);
 function rain(d){const rn=V.rn;if(rn){if(!rw||rw!==rn.w){Rain.init(rn.w);rw=rn.w;rnS=''}K0=rn;const s=JSON.stringify([rn.r,rn.p]);if(s!==rnS){rnS=s;Rain.sync(rn)}}else if(rw){if(Rain.R)Rain.sync({r:null,p:null,k:{size:Rain.K.size,wide:Rain.K.wide}});if(!Rain.wetAny){rw=0;VW.clear();Sb.step(0,null);Bd.reset();RenderBudget.hide(ra,rb);dirty=true;return}}else return;
  const x0=K0.x0,gy=K0.gy,k=q()*Z,W=Math.ceil(innerWidth*q()),H=Math.ceil(HB*k);if(ra.width!==W||ra.height!==H)for(const c of[ra,rb])RenderBudget.place(c,0,(gy-O.y-HB)*Z,innerWidth,HB*Z);
+ const hadWet=VW.size;
  Rain.step(d,1);
  // 菜：水珠、轻颤、掉瓣
  for(const p of V.pl){const X=p.x-x0,on=wetPl(p)&&Rain.inten(X)>.03;let w=VW.get(p.id);if(!w){if(!on)continue;w=mkVegW();VW.set(p.id,w)}if(!wetPl(p)&&!on&&p.o.wall){VW.delete(p.id);continue}if(!wetPl(p)&&V.rn){VW.delete(p.id);continue}w.scale(k);w.bind(p.o,X);w.step(d);if(!on&&!w.left)VW.delete(p.id)}
@@ -27,24 +28,28 @@ function rain(d){const rn=V.rn;if(rn){if(!rw||rw!==rn.w){Rain.init(rn.w);rw=rn.w
  // 乌鸦、蜗牛身上的水珠
  const c=V.cr&&!V.cr.hg&&!V.cr.phi&&V.cr.sx!=null&&(V.cr.p||V.cr.x!=null)?V.cr:null;let s=null;if(c){s={...c};if(c.p)s.p=[c.p[0]-x0,c.p[1]-gy+HB];else{s.x=c.x-x0;s.y=c.y-gy+HB}}const cx=s?(s.p?s.p[0]:s.x):0;Bd.step(d,s,s?Rain.inten(cx):0,c&&c.wet||0);
  const b=V.sb&&{x:V.sb.x-x0,y:gy-V.sb.y,r:V.sb.r,e:V.sb.e};Sb.step(d,b);
- const o=(x0-O.x)*k;for(const g of[ga,gb]){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(k,0,0,k,o,0)}Rain.draw(ga,HB,()=>{Sb.draw(gb,HB);Bd.draw(gb,s)},gb);if(VW.size)dirty=true}
+ const o=(x0-O.x)*k;for(const g of[ga,gb]){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(k,0,0,k,o,0)}Rain.draw(ga,HB,()=>{Sb.draw(gb,HB);Bd.draw(gb,s)},gb);if(VW.size||hadWet)dirty=true}
 // ---------- 断下来的枯花：贴地的一截竖着压扁 ----------
-function tops(){const L=V.tp||[],SC=3,TX=300,TY=290,TW=600,TH=320;for(const id of TP.keys())if(!L.some(b=>b.id===id))TP.delete(id);for(const b of L){let e=TP.get(b.id);if(!e){e=document.createElement('canvas');e.width=TW*SC;e.height=TH*SC;const g=e.getContext('2d');g.setTransform(SC,0,0,SC,TX*SC,TY*SC);Cabbage.drawPlant(g,{...b.o});g.setTransform(1,0,0,1,0,0);g.clearRect(0,(b.P0[1]+TY+9)*SC,e.width,e.height);TP.set(b.id,e);e.t=document.createElement('canvas')}
-  const W=300,HU=190,HD=90,t=e.t,h=t.getContext('2d'),tw=W*SC,th=(HU+HD)*SC;if(t.width!==tw||t.height!==th){t.width=tw;t.height=th}else{h.setTransform(1,0,0,1,0,0);h.clearRect(0,0,tw,th)}h.setTransform(SC,0,0,SC,W/2*SC,(HU+b.y)*SC);h.rotate(b.a);h.drawImage(e,-TX-b.G0[0],-TY-b.G0[1],TW,TH);const lo=b.lo,m=lo*.55+3,X=b.x-W/2,Y=b.gy;x.save();x.globalAlpha=b.al;if(lo<1)x.drawImage(t,X,Y-HU,W,HU+HD);else{x.drawImage(t,0,0,W*SC,(HU-m)*SC,X,Y-HU,W,HU-m);x.drawImage(t,0,(HU-m)*SC,W*SC,(m+lo)*SC,X,Y-m,W,m)}x.restore()}}
+function tops(){const L=V.tp||[],SC=3,TX=300,TY=290,TW=600,TH=320;for(const id of TP.keys())if(!L.some(b=>b.id===id))TP.delete(id);for(const b of L){let e=TP.get(b.id);if(!e){e=document.createElement('canvas');const g=Raster.begin(e,TW*SC,TH*SC);g.setTransform(SC,0,0,SC,TX*SC,TY*SC);Cabbage.drawPlant(g,{...b.o});g.setTransform(1,0,0,1,0,0);g.clearRect(0,(b.P0[1]+TY+9)*SC,e.width,e.height);TP.set(b.id,e);e.t=document.createElement('canvas')}
+  const W=300,HU=190,HD=90,t=e.t,h=Raster.begin(t,W*SC,(HU+HD)*SC);h.setTransform(SC,0,0,SC,W/2*SC,(HU+b.y)*SC);h.rotate(b.a);h.drawImage(e,-TX-b.G0[0],-TY-b.G0[1],TW,TH);const lo=b.lo,m=lo*.55+3,X=b.x-W/2,Y=b.gy;x.save();x.globalAlpha=b.al;if(lo<1)x.drawImage(t,X,Y-HU,W,HU+HD);else{x.drawImage(t,0,0,W*SC,(HU-m)*SC,X,Y-HU,W,HU-m);x.drawImage(t,0,(HU-m)*SC,W*SC,(m+lo)*SC,X,Y-m,W,m)}x.restore()}}
 // ---------- 蜂巢粉末 ----------
 const PC=['#B59A6E','#9A8262','#C9AE80','#7D6748','#DB9A2B'];
 function grains(d){for(const p of gr){p.t+=d;if(p.t<0||p.s)continue;p.vy+=420*d;p.x+=p.vx*d;p.y+=p.vy*d;if(p.y>=p.f-p.g&&p.vy>0){p.y=p.f-p.g;p.s=1}}gr=gr.filter(p=>p.t<p.T)}
 function grainDraw(){for(const p of gr){if(p.t<0)continue;x.globalAlpha=.95*Math.min(1,(p.T-p.t)/.9);x.fillStyle=p.c;x.fillRect(p.x-p.r,p.y-p.r*(p.s?.8:1),p.r*2,p.r*(p.s?1.1:2))}x.globalAlpha=1}
 function powder(o){const R=Math.random;for(const[a,b,w]of o.c)for(let i=0;i<13&&gr.length<4200;i++)gr.push({x:a+(R()-.5)*9,y:b+(R()-.5)*8,vx:(R()-.5)*46,vy:6-95*R()**2,g:.4+3.4*R()**2,f:O.y+O.h,r:.35+R()*.7,c:PC[R()<.05?4:R()*4|0],t:-w/100-R()*.09,T:1.5+R()*1.5})}
-function paint(){dirty=false;const need=!!(V.pl.length||V.sd.length||V.bt.length||(V.tp&&V.tp.length)||gr.length);RenderBudget.syncCanvasBuffer(cv,need,innerWidth*q(),innerHeight*q());if(!need){RenderBudget.hide(cf,cg);cgOn=0;C.clear();TP.clear();return}const k=q()*Z;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(k,0,0,k,-O.x*k,-O.y*k);
+function paint(){dirty=false;const need=!!(V.pl.length||V.sd.length||V.bt.length||(V.tp&&V.tp.length)||gr.length);if(!need){RenderBudget.hide(cv,cf,cg);cgOn=0;C.clear();TP.clear();return}
+ const fading=gr.length||V.pl.some(p=>{const e=C.get(p.id);return e?e.pv||e.sn!==p.sn:p.from});
+ const h=Raster.plantBand(V,innerHeight,O.y,Z,VW,fading),top=innerHeight-h,k=q()*Z,ty=-O.y*k-top*q();
+ RenderBudget.place(cv,0,top,innerWidth,h);
+ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(k,0,0,k,-O.x*k,ty);
  for(const e of C.values())e.used=0;const fr=V.pl.filter(p=>p.o.bk);const one=(p,pt)=>{x.save();x.beginPath();x.rect(-1e5,-1e5,2e5,1e5+(p.fr?1e5:p.gy));x.clip();const w=!pt&&VW.get(p.id);if(w){x.translate(p.x+p.ox,p.y+p.oy);x.rotate(p.rt);x.scale(p.sx,p.sy);x.globalAlpha=p.al;w.draw(x,0)}else sprite(p,k,pt);x.restore()};for(const p of V.pl)one(p,p.o.bk?1:0);
  const front=(canvas,ctx,active,draw)=>{
-  RenderBudget.syncCanvasBuffer(canvas,active,cv.width,cv.height);
-  if(!active)return;
+  if(!active){RenderBudget.hide(canvas);return}
+  RenderBudget.place(canvas,0,top,innerWidth,h);
   x=ctx;
   try{
    x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,canvas.width,canvas.height);
-   x.setTransform(k,0,0,k,-O.x*k,-O.y*k);draw()
+   x.setTransform(k,0,0,k,-O.x*k,ty);draw()
   }finally{x=x0}
  };
  front(cf,xf,fr.length,()=>{for(const p of fr)one(p,2)});
@@ -52,8 +57,8 @@ function paint(){dirty=false;const need=!!(V.pl.length||V.sd.length||V.bt.length
  cgOn=!!fl;
  front(cg,xg,cgOn,()=>sprite({...fl,id:fl.id+'t',from:0,sn:fl.sn,o:{...fl.o,rng:[V.fg.cz,1e9]}},k,0));
  for(const[i,e]of C)if(!e.used)C.delete(i);
- x.setTransform(k,0,0,k,-O.x*k,-O.y*k);tops();grainDraw();
- x.setTransform(k,0,0,k,0,0);for(const s of V.sd){x.save();x.translate(s[0],s[1]);x.globalAlpha=s[5];const l=s[2]&1,d=s[2]&2;if(s[2]&4){if(d)x.translate(0,-2);else{x.rotate(s[3]?s[3]*Math.PI/2*.8:l?1.1*s[4]:0);x.translate(0,-3)}}else x.rotate(s[4]);if(s[6]<1)x.scale(s[6],s[6]);if(s[7])x.scale(1+.35*s[7],1-.4*s[7]);shape(l,d);x.restore()}
+ x.setTransform(k,0,0,k,-O.x*k,ty);tops();grainDraw();
+ x.setTransform(k,0,0,k,0,-top*q());for(const s of V.sd){x.save();x.translate(s[0],s[1]);x.globalAlpha=s[5];const l=s[2]&1,d=s[2]&2;if(s[2]&4){if(d)x.translate(0,-2);else{x.rotate(s[3]?s[3]*Math.PI/2*.8:l?1.1*s[4]:0);x.translate(0,-3)}}else x.rotate(s[4]);if(s[6]<1)x.scale(s[6],s[6]);if(s[7])x.scale(1+.35*s[7],1-.4*s[7]);shape(l,d);x.restore()}
  for(const b of V.bt){x.save();x.globalAlpha=b[3];x.translate(b[1],b[2]);if(!b[0]){x.fillStyle='#7d5638';x.beginPath();x.arc(0,0,1.8,0,7);x.fill()}else{x.rotate(b[4]);if(b[0]==1)for(const[c,w]of[['#7a5c30',2],['#d9bf85',1.1]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(-b[5]/2,0);x.lineTo(b[5]/2,0);x.stroke()}else{x.fillStyle='#fad628';x.strokeStyle='#c4920e';x.lineWidth=.5;x.beginPath();x.ellipse(0,0,3.4,2,0,0,7);x.fill();x.stroke()}}x.restore()}}
 function rite(){const r=V.ri,el=$('rst');if(!r){if(rid){rid=0;Rite.end();RenderBudget.hide($('rpl'),$('rtw'));el.style.display='none'}return}
  if(rid!==r.id){rid=r.id;el.style.display='';for(const id of['rpl','rtw'])$(id).style.display='';Object.assign(el.style,{width:640*Z+'px',height:520*Z+'px',left:(r.at[0]-O.x-320)*Z+'px',top:(r.at[1]-O.y-520)*Z+'px'});Rite.begin(640,r.txt);rt=0}
@@ -68,6 +73,7 @@ io.on('frame',d=>{Object.assign(V,d);try{WV.apply(d,V)}catch(e){if(!WV.e){WV.e=1
 const sched=ViewPerf.createFrameScheduler(d=>{if((sched.r=(sched.r||0)+d)>.024)try{const q=sched.r;sched.r=0;rain(q)}catch(e){if(!sched.e){sched.e=1;console.error(e)}}if(gr.length){grains(d);dirty=true}if(dirty)paint();try{Fd.frame(d,io)}catch(e){Fd.oops();if((Fd.er=(Fd.er||0)+1)<4){console.error('地面 '+(e&&e.stack||e));io.send('err','地面 '+(e&&e.stack||e))}}try{WV.draw()}catch(e){if(!WV.e){WV.e=1;console.error(e&&e.stack||e)}}if(Fd._&&Fd._.on)RenderBudget.syncSvgLayers($,SVG_LAYERS);return !!(dirty||rw||V.rn||gr.length||(Fd._.on&&!Fd._.C?.rs))},{minIntervalMs:RenderBudget.FRAME_INTERVAL_MS});WV.wake=sched.wake;
 io.on('suspended',sched.suspend);
 RenderBudget.syncSvgLayers($,SVG_LAYERS);
+RenderBudget.hide($('rpl'),$('rtw'));
 fit();
 let b=null;addEventListener('mousedown',e=>{if(b||e.button===1)return;b=e.button===2||e.ctrlKey?'R':'L';if(b=='L')try{Fd.down(e.clientX,e.clientY);sched.wake()}catch(q){console.error(q)}io.send('btn','down',b)});addEventListener('mouseup',()=>{Fd.up();if(b){b=null;io.send('btn','up')}});addEventListener('mousemove',e=>{Fd.move(e.clientX,e.clientY);if(b&&!(e.buttons&3)){b=null;Fd.up();io.send('btn','none')}});addEventListener('contextmenu',e=>e.preventDefault());
 $('bd').innerHTML=Bee.defs();io.send('view-ready');window.__v=()=>V;window.__fd=Fd})();
