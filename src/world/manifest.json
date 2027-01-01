@@ -65,6 +65,7 @@
     "parts/weather/snbeads.js",
     "parts/creatures/croak.js",
     "world/winview.js",
+    "world/field-layers.js",
     "shared/dist.js"
   ]
 }

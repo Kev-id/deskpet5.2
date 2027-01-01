@@ -38,5 +38,7 @@ test('plant band includes tall and wet plants, expands for rotation, walls and a
   assert.equal(Raster.plantBand(v,824,76,1,new Set([7]),false),384);
   plant.o.wall=-1;assert.equal(height(),824);
   plant.o.wall=0;plant.rt=.01;assert.equal(height(),824);
-  plant.rt=0;v.bt.push([]);assert.equal(height(),824);
+  plant.rt=0;v.bt.push([0,160,815]);assert.equal(height(),320);
+  v.sd.push([40,430]);assert.equal(height(),448);
+  v.bt.push([1,70,20,1,0,55]);assert.equal(height(),824);
 });

@@ -5,45 +5,25 @@
 const Fd=(()=>{
 /*PARTS*/
 const {sin,cos,PI,min,max,abs,hypot,sign,round,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),ez=u=>{u=cl(u);return u*u*(3-2*u)},mix=(a,b,u)=>a+(b-a)*u,rnd=(a=0,b=1)=>a+Math.random()*(b-a),any=L=>L[Math.random()*L.length|0];
-const $=i=>document.getElementById(i),H=560,HA=300,HB=130,GREEN={spring:1,summer:1,autumn:1};
-let W=0,S=null,O={x:0,y:0},Z=1,dq=1,V={},C=null,P=null,k='',sid=-1,t=0,on=0,act=0,simT=0,close=0,G=[],evs=[],later=[],over='',drag=null,ng=0,wT=0,tint=0,dirtyB=0,blobT=0,repT=0,glOK=null,seen=0,ac=0,quiet=0;
-const el={},cx={};for(const i of['fa','fb','fc','fd']){el[i]=$('g_'+i);if(i!='fc')cx[i]=el[i].getContext('2d')}const sc=document.createElement('canvas'),sg=sc.getContext('2d');
+const $=i=>document.getElementById(i),H=560,GREEN={spring:1,summer:1,autumn:1};
+let W=0,S=null,O={x:0,y:0},Z=1,V={},C=null,P=null,k='',sid=-1,t=0,on=0,act=0,simT=0,close=0,G=[],evs=[],later=[],over='',drag=null,ng=0,wT=0,tint=0,dirtyB=0,blobT=0,repT=0,glOK=null,seen=0,ac=0,quiet=0;
+const layers=createFieldLayers(H,Turf),{el,ctx:cx,sc,sg}=layers;
 const say=(n,o={})=>evs.push([n,o]),after=(s,f)=>later.push({t:s,f}),autumn=()=>k=='autumn'||close&&P&&P.k=='autumn';
 // ---------- 画布 ----------
-const HT={fa:HA,fb:HB,fc:H,fd:H};
-// Ground-only bands. Fall, smoke, rainbow and fire retain their full logical coordinates.
-function bands(){
- const grass=noGrass?0:Turf.band;
- HT.fa=act||bow||Fall.L.length?HA:grass;
- HT.fb=Wild.L.length?HB:0;
- HT.fd=act||bow||Sr.active||Hay.L.length||Hay.particles||Fall.L.length||WM||
-   SH.length||EM.length||Butt.active||Wild.SD.length?H:grass;
- const L=(S.x0-O.x)*Z,B=(S.gy-O.y)*Z;
- for(const i of ['fa','fb','fd']){
-   if(HT[i])RenderBudget.place(el[i],L,B-HT[i]*Z,S.w*Z,HT[i]*Z,dq);
-   else RenderBudget.hide(el[i]);
- }
-}
 function size(){
- Turf.release();
- dq=RenderBudget.dpr();if(!S)return;
- const L=(S.x0-O.x)*Z,B=(S.gy-O.y)*Z;
- for(const i in el)el[i].r=dq*Z;
- bands();
- if(!act||!glOK)RenderBudget.hide(el.fc);
- else RenderBudget.place(el.fc,L,B-H*Z,S.w*Z,H*Z,dq);
- RenderBudget.syncCanvasBuffer(sc,act,S.w*dq*Z,H*dq*Z);
- for(const i of['fsg','fsg0'])$(i).setAttribute('transform',`translate(${S.x0} ${S.gy-H})`);
- Wild.scale(dq*Z<1.2?2:dq*Z<2.2?3:4.5)
+ if(!S)return;
+ const r=layers.fit(S,O,Z,act,glOK);
+ for(const i of['fsg','fsg0'])SvgParts.attr($(i),'transform',`translate(${S.x0} ${S.gy-H})`);
+ Wild.scale(r<1.2?2:r<2.2?3:4.5)
 }
 function releaseFire(){
  Fuel.release();need=0;
  Flame.dispose();
  if(glOK)glOK=null;
- RenderBudget.hide(el.fc,sc)
+ layers.hideFire()
 }
 const hide=()=>{
- releaseFire();RenderBudget.hide(el.fa,el.fb,el.fd);
+ releaseFire();layers.hideGround();
  put('hd','');put('hp','');put('fl','');put('gb','')
 };
 const OS={},put=(i,v)=>{if(OS[i]!==v)SvgParts.sync($('f_'+i),OS[i]=v)};
@@ -197,20 +177,26 @@ function tick(d){t+=d;const pc=C.pc||1;for(const o of later)o.t-=d;{const L=late
  if(close&&(close-=d)<=0)clear()}
 let ever=0,cx0=-99,ign=0,ignX=null,smX=null,ashed=0,CLT=60;
 // ---------- 画 ----------
-const setT=(g,i)=>{const e=el[i],r=e.r;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,e.width,e.height);g.setTransform(r,0,0,r,0,(HT[i]-H)*r)};
 const svgs=()=>{put('fl',flatSvg()+wormSvg());put('hd',HS.filter(h=>h.msg&&h.msg.includes('底下')&&!h.out).map(h=>h.svg()).join(''));put('hp',HS.filter(h=>!(h.msg&&h.msg.includes('底下')&&!h.out)).map(h=>h.svg()).join(''));put('gb',beeSvg())};
+function groundExtents(){
+ if(act||bow)return [H,H];
+ let back=0,front=Sr.active||Hay.particles||WM||SH.length||EM.length||Butt.active||Wild.SD.length?H:0;
+ const extent=y=>min(H,max(64,Math.ceil((H-y+4)/64)*64));
+ for(const b of Hay.L)front=max(front,b.sl>.7&&!b.held&&b.cv&&b.cb&&!(b.vm>1.01)?extent(b.cb[1]):H);
+ for(const l of Fall.L){
+   const h=l.st=='lie'?extent(l.y-2*Fall.Rof(l)-4):H;
+   if(l.ly)front=max(front,h);else back=max(back,h)
+ }
+ return [back,front]
+}
 function show(){
- bands();
  const a=cx.fa,b=cx.fb,c=cx.fd,n=1-ng*.9;
- const rear=Turf.needsPaint(0,el.fa.r,HT.fa>0&&HT.fa<HA);
- const front=Turf.needsPaint(1,el.fd.r,HT.fd>0&&HT.fd<H);
- if(rear)setT(a,'fa');
- if(HT.fb)setT(b,'fb');
- if(front)setT(c,'fd');
+ const bands=groundExtents();
+ const {rear,front}=layers.begin(noGrass?0:Turf.band,bands[0],Wild.L.length,bands[1],act);
  if(bow){Sr.prepareMist(bow,litAt);Sr.mist(a,H,bow,.62*n);Sr.bow(a,H,bow.fx,bow.r,bow.dir,bow.h*mix(.5,1,bow.m)*.95,bow.z,bow.a,bow.wd)}
  if(rear&&!noGrass){if(act){a.save();a.beginPath();for(let x=0;x<W+3;x+=3)if(Burn.burnt(x)<.4)a.rect(x-.2,H-60,3.4,62);a.clip();Turf.draw(a,0);a.restore()}else Turf.draw(a,0)}
  const low=l=>l.st=='lie'||l.st=='roll';for(const l of Fall.L)if(!l.ly)Fall.draw(a,l);for(const p of Wild.L)Wild.draw(b,p);
- const g=act?sg:c;if(act){const r=el.fc.r;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,sc.width,sc.height);g.setTransform(r,0,0,r,0,0)}
+ const g=act?sg:c;
  for(const q of Hay.L)Hay.draw(q.rd||!act?g:c,q);if(!act)for(const l of Fall.L)if(l.ly&&low(l))Fall.draw(c,l);if(WM){c.save();c.beginPath();c.rect(0,0,W,H-min(2.4,WM.k*2.4)*(WM.t>6?1:0));c.clip();Fall.draw(c,WM.l);c.restore()}
  if(front&&!noGrass)Turf.draw(g,1);if(act){if(glOK)Flame.show(t,Burn.pack(),sc,[0,0,W,H]);else{c.save();c.beginPath();for(let x=0;x<W+3;x+=3)c.rect(x-.2,H*Burn.burnt(x),3.4,H);c.clip();c.drawImage(sc,0,0,W,H);c.restore();Burn.spots((x,y,e)=>{c.fillStyle=`rgba(255,${110+60*Math.random()|0},40,${.35*e})`;c.fillRect(x-2,H-y-6*Math.random()-3,4,7)})}}
  for(const l of Fall.L)if(l.ly&&l.st!='drag'&&(act||!low(l)))tintLeaf(c,l);Hay.dusts(c);shards(c);for(const q of Butt.L)Butt.draw(c,q,t);if(Butt.active){Butt.sparks(c);Butt.smoke(c,false)}drawEm(c);Wild.seeds(c);if(bow)Sr.mist(c,H,bow,.26*n);Sr.draw(c,H,litAt);

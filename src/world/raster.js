@@ -48,8 +48,12 @@ const Raster = (() => {
   // Full viewport for airborne objects, wall plants and crossfades. Otherwise
   // round the upper extent outwards, so breathing doesn't resize the canvas.
   function plantBand(v, height, origin, zoom, wet, fading) {
-    if (fading || v.tp?.length || v.bt.length || v.sd.length) return height;
+    if (fading || v.tp?.length) return height;
+    // Seeds and stem fragments use screen-local coordinates. Allow for the
+    // rotating tuft, stretch on impact and the full length of a broken stem.
     let band = 0;
+    for (const s of v.sd) band = Math.max(band,height-(s[1]-32)*zoom+2);
+    for (const b of v.bt) band = Math.max(band,height-(b[2]-8-Math.abs(b[5]||0))*zoom+2);
     for (const p of v.pl) {
       if (p.fr || p.o.wall || p.rt || p.o.tilt || p.o.brk || p.o.lay || p.o.bx) return height;
       const up = wet.has(p.id) ? 340 : p.o.b ? 100*(p.o.boltH+.5) : 150;

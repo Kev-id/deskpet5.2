@@ -115,8 +115,10 @@ with sync_playwright() as p:
         field._.Turf.full();field._.show();
         for(const id of ['g_fa','g_fd'])check(el(id).height===64&&pixels(id),id+' grass strip');
         check(hidden('g_fb'),'wildflowers absent');
-        field._.EV.leafs({n:1});field._.show();
-        check(el('g_fd').height===560&&el('g_fa').height===300,'airborne leaves');
+        field._.Fall.add(530,110,{ly:0});
+        field._.Fall.add(315,150,{ly:1});
+        field._.show();
+        check(el('g_fd').height===560&&el('g_fa').height===560,'airborne leaves');
         enter('autumn',3);
         field._.EV.fire({x:310,soon:true});
         field._.tick(.05);
@@ -143,9 +145,11 @@ with sync_playwright() as p:
         Butt.step(.05,.05);
         field._.show();
         check(Butt.active&&pixels('g_fd')&&bale.cv,'autumn overlay');
+        Butt.wipe();
         const stable=bale.cv;
         field._.show();
         check(stable===bale.cv,'idle sheaf was rebaked');
+        check(el('g_fd').height<560,'settled hay and leaf band');
         leaf.st='fly';leaf.y=260;
         field._.show();
         check(el('g_fd').height===560,'leaf launch crop');

@@ -49,7 +49,7 @@ const say=t=>t<T.hang?'挂着':t<T.crouch?'蹲紧':t<T.kick?'蹬开':t<1.98?'倒
 function legs(A,s,p,c,t,rel,y0,J){const C=cos(y0*PI/180),Sn=sin(y0*PI/180),kn=Side.body(s,p,Side.KNEE),kf=Side.body(s,p,[Side.KNEE[0]+Side.OFF[0],Side.KNEE[1]+Side.OFF[1]]);
  const one=(k,q0,far)=>{let foot,o;if(rel<=0){foot=[q0[0]-c[0],q0[1]-c[1]];o={g:1,op:0,a:222}}else{const L=far?.035:0,u=ez((rel-L)/.2),v=ez((rel-.38-L)/.45),z=ez((t-(J&&J.tk||2.62)-L*2)/.5),k1=cl(rel/.09),e0=[q0[0]-(c0[0]+path(T.kick)[0]),q0[1]-(c0[1]+path(T.kick)[1])],st0={...base,th:BODY(T.kick)[0]},pp=Side.body(st0,[0,0],CT),kk=Side.body(st0,[-pp[0],-pp[1]],far?[Side.KNEE[0]+Side.OFF[0],Side.KNEE[1]+Side.OFF[1]]:Side.KNEE),v0=[e0[0]-kk[0],e0[1]-kk[1]],vx=mix(mix(mix(v0[0],far?-20:-22,u),far?-9:-12,v),7,z),vy=mix(mix(mix(v0[1],far?9:14,u),far?22:24,v),1.5,z);foot=[k[0]+vx,k[1]+vy];const an=Side.ankle(k,foot),d=Math.atan2(foot[1]-an[1],foot[0]-an[0])*180/PI,a=((d+360)%360)+mix(24,8,v);o={g:J?J.g(rel-L):1-k1,op:mix(.95,.1,v),a:mix(222,a<90?a+360:a,ez(rel/.16))}}
   const l=Side.leg({h:k,q:foot,m:'soft',...o},y0>90?!far:far),z=far?-1:1,f=C<0?-1:1,qx=f*max(.34,abs(C)),w=x=>`<g transform="translate(${F(-7*z*Sn)} 0) scale(${F(qx)} 1)">${x}</g>`;return{hind:rel>0?w(l[0]):'',pre:w(l[3]),fr:w(l[1])}};
- if(t>(J&&J.tk||2.62)+.5){{SvgParts.put(A.b,'');SvgParts.put(A.f,'')};return}
+ if(t>(J&&J.tk||2.62)+.5){SvgParts.put(A.b,'');SvgParts.put(A.f,'');return}
  const f=one(kf,Turn.QF,1),n1=one(kn,Turn.QN,0),bk=y0>38;// 背对我们时两条腿都在身子后面
  const N=y0>90?[n1,f]:[f,n1];
  SvgParts.put(A.b,N[0].hind+N[0].pre+N[0].fr+N[1].pre+(bk?N[1].hind+N[1].fr:''));SvgParts.put(A.f,bk?'':N[1].hind+N[1].fr)}
