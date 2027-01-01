@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const target = process.argv[2] || 'all';
-if (!['mac', 'win', 'all'].includes(target)) {
-  console.error('Usage: node scripts/pack.mjs [mac|win|all]');
+if (!['mac', 'win', 'linux', 'all'].includes(target)) {
+  console.error('Usage: node scripts/pack.mjs [mac|win|linux|all]');
   process.exit(1);
 }
 
@@ -128,4 +128,23 @@ if (target === 'win' || target === 'all') {
   const winZip = path.join(outDir, `DeskPet5-${version}-win-x64.zip`);
   zipFolder(outDir, 'DeskPet5-win32-x64', winZip);
   console.log('Packed:', winZip);
+}
+
+if (target === 'linux' || target === 'all') {
+  runPackager([
+    'app',
+    'DeskPet5',
+    `--electron-version=${electronVer}`,
+    `--app-version=${version}`,
+    '--out=out',
+    '--asar',
+    '--overwrite',
+    '--platform=linux',
+    '--arch=x64',
+    ...extraArgs,
+  ]);
+
+  const linuxZip = path.join(outDir, `DeskPet5-${version}-linux-x64.zip`);
+  zipFolder(outDir, 'DeskPet5-linux-x64', linuxZip);
+  console.log('Packed:', linuxZip);
 }

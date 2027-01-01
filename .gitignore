@@ -9,10 +9,9 @@ node_modules/
 tool/node_modules/
 tool/rc/
 
-# Build & Package outputs (generated from src/ via `npm run build` or `./build.sh`)
-app/
-src/main.js
-out/
+# Build & Package outputs (root-only, so nested legacy/old/app/ is NOT ignored)
+/app/
+/out/
 
 # Python & Logs
 __pycache__/

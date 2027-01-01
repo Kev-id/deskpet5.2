@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SIM_URL = (ROOT / "app" / "world-sim.html").as_uri()
 VIEW_URL = (ROOT / "app" / "world-view.html").as_uri()
+PANEL_URL = (ROOT / "app" / "panel.html").as_uri()
 
 MOCK_IO = (
     "window.__q={};window.__out=[];"
@@ -171,6 +172,46 @@ def main() -> int:
                 ],
             )
             view.wait_for_timeout(150)
+
+            # 4. Boot control panel and verify all 6 tabs render with zero page errors
+            panel = browser.new_page(viewport={"width": 880, "height": 640})
+            panel.on("pageerror", lambda e: errors.append(f"panel pageerror: {e}"))
+            panel.add_init_script(
+                """
+                window.__pnCalls = [];
+                window.pn = {
+                    get: async () => ({
+                        page: 'now',
+                        rest: false,
+                        hidden: false,
+                        season: true,
+                        size: 1,
+                        pace: 1,
+                        lively: 1,
+                        snow: 'mid',
+                        allday: false,
+                        login: false,
+                        text: 'test',
+                        rm: { fe: 60, hive: 300, veg: 60, shell: 60 },
+                        rule: { spring: 25, summer: 25, autumn: 25, winter: 25 },
+                        odds: { wP: 35, wT: 12, wB: 25, wO: 18, wS: 10 },
+                        draws: {},
+                        w3: {},
+                        screens: [{ id: 1, name: '屏幕 1', on: true, last: true }],
+                        info: { E: { veg: 1, snail: 1, crow: 1, pool: 1, sun: 1, worm: 1, bee: 1, rain: 1, frog: 1, hop: 1, snd: 0 }, can: {}, now: [], se: { k: 'winter', ph: 'on', left: 300, len: 600, w: true } },
+                        def: { rule: { spring: 25, summer: 25, autumn: 25, winter: 25 }, odds: { wP: 35, wT: 12, wB: 25, wO: 18, wS: 10 } }
+                    }),
+                    set: (...a) => window.__pnCalls.push(['set', ...a]),
+                    act: (...a) => window.__pnCalls.push(['act', ...a]),
+                    on: () => {}
+                };
+                """
+            )
+            panel.goto(PANEL_URL)
+            panel.wait_for_selector("#nv button")
+            for tab in ["now", "who", "do", "odd", "luck", "etc"]:
+                panel.click(f'#nv button[data-pg="{tab}"]')
+                panel.wait_for_selector("#ct h1")
 
         finally:
             browser.close()
