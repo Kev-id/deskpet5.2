@@ -111,7 +111,7 @@ function data(i,v){const o=X.get(scr[i].id);if(!green()&&bye<=0||!o){v.gc=null;v
   if(!me.out&&me.sc===i&&!me.wl&&snap&&snap.p)c.cr=[Math.round(snap.p[0]),Math.round(s.h-snap.p[1])];else if(!me.out&&me.sc===i&&!me.wl&&C.m=='b')c.cr=[Math.round(me.x),0];
   if(Frog1.here()&&Frog1.sc===i&&Fg.sf=='floor')c.fg=[Math.round(Fg.X),Math.round(-Fg.y)];const lp=lps(i);if(lp.length)c.lp=lp;if(gz&&gz[0]===i)c.gz=gz.slice(1);if(hold&&hold[0]===i)c.hd=[hold[1],R1(hold[2]),R1(hold[3]),Math.round(hold[4]),+(hold[5]).toFixed(2)];
   c.nb=[nbr(-6,s.h-30)>=0?1:0,nbr(s.w+6,s.h-30)>=0?1:0];const mx=m[0]-s.x0,my=s.y0+s.h-m[1];if(mx>-20&&mx<s.w+20&&my>-20&&my<330)c.cu=[R1(mx),R1(my),blk?1:0]}
- v.gc=c;v.ge=o.q.length?{e:o.q.splice(0)}:null}
+ v.gc=c;v.ge=o.q.length?{sid,e:o.q.splice(0)}:null}
 let blk=0;
 // 鼠标：后台认得的东西优先，没有才轮到地上的
 const under=t=>{blk=t?1:0;if(t||!green())return t;const i=scrAt(mouse[0],mouse[1]),r=rep(i);return r&&r.o?'gn':t};
