@@ -180,13 +180,13 @@ let ever=0,cx0=-99,ign=0,ignX=null,smX=null,ashed=0,CLT=60;
 const setT=(g,i)=>{const e=el[i],r=e.r;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,e.width,e.height);g.setTransform(r,0,0,r,0,(HT[i]-H)*r)};
 const svgs=()=>{put('fl',flatSvg()+wormSvg());put('hd',HS.filter(h=>h.msg&&h.msg.includes('底下')&&!h.out).map(h=>h.svg()).join(''));put('hp',HS.filter(h=>!(h.msg&&h.msg.includes('底下')&&!h.out)).map(h=>h.svg()).join(''));put('gb',beeSvg())};
 function show(){const a=cx.fa,b=cx.fb,c=cx.fd;setT(a,'fa');setT(b,'fb');setT(c,'fd');const n=1-ng*.9;
- if(bow){Sr.mist(a,H,bow,litAt,.62*n);Sr.bow(a,H,bow.fx,bow.r,bow.dir,bow.h*mix(.5,1,bow.m)*.95,bow.z,bow.a,bow.wd)}
+ if(bow){Sr.prepareMist(bow,litAt);Sr.mist(a,H,bow,.62*n);Sr.bow(a,H,bow.fx,bow.r,bow.dir,bow.h*mix(.5,1,bow.m)*.95,bow.z,bow.a,bow.wd)}
  if(!noGrass){if(act){a.save();a.beginPath();for(let x=0;x<W+3;x+=3)if(Burn.burnt(x)<.4)a.rect(x-.2,H-60,3.4,62);a.clip();Turf.draw(a,0);a.restore()}else Turf.draw(a,0)}
  const low=l=>l.st=='lie'||l.st=='roll';for(const l of Fall.L)if(!l.ly)Fall.draw(a,l);for(const p of Wild.L)Wild.draw(b,p);
  const g=act?sg:c;if(act){const r=el.fc.r;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,sc.width,sc.height);g.setTransform(r,0,0,r,0,0)}
  for(const q of Hay.L)Hay.draw(q.rd||!act?g:c,q);if(!act)for(const l of Fall.L)if(l.ly&&low(l))Fall.draw(c,l);if(WM){c.save();c.beginPath();c.rect(0,0,W,H-min(2.4,WM.k*2.4)*(WM.t>6?1:0));c.clip();Fall.draw(c,WM.l);c.restore()}
  if(!noGrass)Turf.draw(g,1);if(act){if(glOK)Flame.show(t,Burn.pack(),sc,[0,0,W,H]);else{c.save();c.beginPath();for(let x=0;x<W+3;x+=3)c.rect(x-.2,H*Burn.burnt(x),3.4,H);c.clip();c.drawImage(sc,0,0,W,H);c.restore();Burn.spots((x,y,e)=>{c.fillStyle=`rgba(255,${110+60*Math.random()|0},40,${.35*e})`;c.fillRect(x-2,H-y-6*Math.random()-3,4,7)})}}
- for(const l of Fall.L)if(l.ly&&l.st!='drag'&&(act||!low(l)))tintLeaf(c,l);Hay.dusts(c);shards(c);for(const q of Butt.L)Butt.draw(c,q,t);if(Butt.L.length||Butt.SM.length){Butt.sparks(c);Butt.smoke(c,false)}drawEm(c);Wild.seeds(c);if(bow)Sr.mist(c,H,bow,litAt,.26*n);Sr.draw(c,H,litAt);
+ for(const l of Fall.L)if(l.ly&&l.st!='drag'&&(act||!low(l)))tintLeaf(c,l);Hay.dusts(c);shards(c);for(const q of Butt.L)Butt.draw(c,q,t);if(Butt.L.length||Butt.SM.length){Butt.sparks(c);Butt.smoke(c,false)}drawEm(c);Wild.seeds(c);if(bow)Sr.mist(c,H,bow,.26*n);Sr.draw(c,H,litAt);
 }
 // ---------- 换季 ----------
 function clear(){bk0='';lastReport=null;close=0;k='';on=0;HS=[];FL=[];SH=[];EM=[];bees=[];later=[];WM=null;bow=null;smX=null;ign=0;Fall.clear();Hay.wipe();Butt.L.length=0;Butt.SM.length=0;Wild.clear();Turf.autumn=0;Wild.autumn={on:0};Turf.fade=0;CB.clear();LF.clear();act=0;ashed=0;tint=0;noGrass=0;drag=null;over='';Rain.K.clean=0;Rain.K.top=null;Rain.K.sun=null;Sr.clear();hide()}

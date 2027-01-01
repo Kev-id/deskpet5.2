@@ -19,7 +19,7 @@ function sprite(p,k,pt){const P=100,o=pt?{...p.o,part:pt}:p.o,id=pt==2?p.id+'f':
 const seaAt=x=>{const p=V.sea;if(!p)return 0;const u=(x-p.x)/p.rx;if(Math.abs(u)>=1)return 0;const v=Math.max(0,1-Math.abs(u)**2.4);return p.h*v**.62*(1+(.07*Math.sin(u*4.2+p.a[0])+.05*Math.sin(u*8.5+p.a[1]))*v)*(1+p.a[2]*u)};Rain.K.sea=seaAt;Bd.H=HB;
 const wetPl=p=>V.rn&&!p.fr&&!p.o.wall&&!p.o.bk&&!p.o.tilt&&!p.o.cut&&!(V.fg&&V.fg.lf===p.id);
 function rain(d){const rn=V.rn;if(rn){if(!rw||rw!==rn.w){Rain.init(rn.w);rw=rn.w;rnS=''}K0=rn;const s=JSON.stringify([rn.r,rn.p]);if(s!==rnS){rnS=s;Rain.sync(rn)}}else if(rw){if(Rain.R)Rain.sync({r:null,p:null,k:{size:Rain.K.size,wide:Rain.K.wide}});if(!Rain.wetAny){rw=0;VW.clear();Sb.step(0,null);Bd.reset();RenderBudget.hide(ra,rb);dirty=true;return}}else return;
- const x0=K0.x0,gy=K0.gy,k=q()*Z,W=Math.ceil(innerWidth*q()),H=Math.ceil(HB*k);if(ra.width!==W||ra.height!==H)for(const c of[ra,rb])RenderBudget.place(c,0,(gy-O.y-HB)*Z,innerWidth,HB*Z);
+ const x0=K0.x0,gy=K0.gy,k=q()*Z,W=Math.ceil(innerWidth*q());
  const hadWet=VW.size;
  Rain.step(d,1);
  // 菜：水珠、轻颤、掉瓣
@@ -28,7 +28,14 @@ function rain(d){const rn=V.rn;if(rn){if(!rw||rw!==rn.w){Rain.init(rn.w);rw=rn.w
  // 乌鸦、蜗牛身上的水珠
  const c=V.cr&&!V.cr.hg&&!V.cr.phi&&V.cr.sx!=null&&(V.cr.p||V.cr.x!=null)?V.cr:null;let s=null;if(c){s={...c};if(c.p)s.p=[c.p[0]-x0,c.p[1]-gy+HB];else{s.x=c.x-x0;s.y=c.y-gy+HB}}const cx=s?(s.p?s.p[0]:s.x):0;Bd.step(d,s,s?Rain.inten(cx):0,c&&c.wet||0);
  const b=V.sb&&{x:V.sb.x-x0,y:gy-V.sb.y,r:V.sb.r,e:V.sb.e};Sb.step(d,b);
- const o=(x0-O.x)*k;for(const g of[ga,gb]){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(k,0,0,k,o,0)}Rain.draw(ga,HB,()=>{Sb.draw(gb,HB);Bd.draw(gb,s)},gb);if(VW.size||hadWet)dirty=true}
+ const o=(x0-O.x)*k;
+ for(const g of[ga,gb]){
+   const h=g===gb&&(s||b||Bd.active)?HB:Rain.height(g===gb);
+   RenderBudget.place(g.canvas,0,(gy-O.y-h)*Z,innerWidth,h*Z);
+   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,g.canvas.height);
+   g.setTransform(k,0,0,k,o,(h-HB)*k);
+ }
+ Rain.draw(ga,HB,()=>{Sb.draw(gb,HB);Bd.draw(gb,s)},gb);if(VW.size||hadWet)dirty=true}
 // ---------- 断下来的枯花：贴地的一截竖着压扁 ----------
 function tops(){const L=V.tp||[],SC=3,TX=300,TY=290,TW=600,TH=320;for(const id of TP.keys())if(!L.some(b=>b.id===id))TP.delete(id);for(const b of L){let e=TP.get(b.id);if(!e){e=document.createElement('canvas');const g=Raster.begin(e,TW*SC,TH*SC);g.setTransform(SC,0,0,SC,TX*SC,TY*SC);Cabbage.drawPlant(g,{...b.o});g.setTransform(1,0,0,1,0,0);g.clearRect(0,(b.P0[1]+TY+9)*SC,e.width,e.height);TP.set(b.id,e);e.t=document.createElement('canvas')}
   const W=300,HU=190,HD=90,t=e.t,h=Raster.begin(t,W*SC,(HU+HD)*SC);h.setTransform(SC,0,0,SC,W/2*SC,(HU+b.y)*SC);h.rotate(b.a);h.drawImage(e,-TX-b.G0[0],-TY-b.G0[1],TW,TH);const lo=b.lo,m=lo*.55+3,X=b.x-W/2,Y=b.gy;x.save();x.globalAlpha=b.al;if(lo<1)x.drawImage(t,X,Y-HU,W,HU+HD);else{x.drawImage(t,0,0,W*SC,(HU-m)*SC,X,Y-HU,W,HU-m);x.drawImage(t,0,(HU-m)*SC,W*SC,(m+lo)*SC,X,Y-m,W,m)}x.restore()}}

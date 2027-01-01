@@ -59,6 +59,24 @@ const Raster = (() => {
     return Math.min(height, Math.max(64,Math.ceil(band/64)*64));
   }
 
-  return {size,begin,plant,plantBand};
+  // Paths are already in device space. Transform just the gradient for this lens.
+  const lenses = new WeakMap();
+  function lens(g,y,ry,palette,strength,stops) {
+    let cache = lenses.get(g);
+    if (!cache) lenses.set(g, cache = new Map());
+    let entry = cache.get(palette);
+    if (!entry || entry.strength !== strength) {
+      const gradient = g.createLinearGradient(0,-1,0,1);
+      stops(gradient);
+      cache.set(palette, entry = {strength,gradient});
+    }
+    g.save();
+    g.translate(0,y);
+    g.scale(1,ry);
+    g.fillStyle = entry.gradient;
+    g.fill();
+    g.restore();
+  }
+  return {size,begin,plant,plantBand,lens};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Raster;
