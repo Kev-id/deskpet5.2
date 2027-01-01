@@ -5,7 +5,7 @@
 const ViewPerf = (() => {
   const TRANSFORM_WRAP_RE = /^<g transform="([^"]*)">([\s\S]*)<\/g>$/;
 
-  function createDomDiff(getEl) {
+  function createDomDiff(getEl, write = (el,html) => { el.innerHTML = html; }) {
     const htmlCache = new Map();
     const innerCache = new Map();
     const attrCache = new Map();
@@ -16,7 +16,7 @@ const ViewPerf = (() => {
       if (htmlCache.get(id) === next) return false;
       const el = getEl(id);
       if (!el) return false;
-      el.innerHTML = next;
+      write(el, next);
       htmlCache.set(id, next);
       innerCache.delete(id);
       return true;
@@ -38,13 +38,13 @@ const ViewPerf = (() => {
           htmlCache.set(id, next);
           return true;
         }
-        el.innerHTML = next;
+        write(el, next);
         htmlCache.set(id, next);
         innerCache.set(id, inner);
         return true;
       }
 
-      el.innerHTML = next;
+      write(el, next);
       htmlCache.set(id, next);
       innerCache.delete(id);
       return true;

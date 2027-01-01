@@ -1,4 +1,12 @@
 {
+  "sharedArt": [
+    "world/raster.js",
+    "world/svg-parts.js",
+    "world/cabbage.js",
+    "parts/creatures/crow.js"
+  ],
+  "simArt": ["parts/creatures/snail-art.js", "parts/made/old-crow.js", "parts/made/old-snail.js"],
+  "viewArt": ["parts/creatures/crow-view.js"],
   "winterParts": [
     "parts/winter/snow.js",
     "parts/winter/man.js",

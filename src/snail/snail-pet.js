@@ -8,7 +8,9 @@ let sink = 0, dive = null, wait = null; // 钻进边里的程度；正要去哪�
 let since = 0;                          // 上次换屏幕之后爬了多远
 
 // 逆时针绕屏幕一圈：下边 → 右边 → 上边 → 左边。返回位置和旋转角
+let route;
 function track(L) {
+  if (route && route.L === L && route.W === innerWidth && route.H === innerHeight) return route;
   const W = innerWidth, H = innerHeight, arc = L * Math.PI / 2;
   const legs = [[0, 0, 0, 1, 0, W], [0, 0, 0, 0, -1, H], [0, 0, 0, -1, 0, W], [0, 0, 0, 0, 1, H]];
   const start = [[L, H], [W, H - L], [W - L, 0], [0, L]], corner = [[W, H], [W, 0], [0, 0], [0, H]];
@@ -48,15 +50,18 @@ function track(L) {
     for (let i = 0; i < 4; i++) { const u = s - s0(i); if (u >= 0 && u <= len[i]) return { edge: i, c: start[i][i % 2] + u * legs[i][3 + i % 2] }; }
     return null;
   }
-  return { total, at, nearest, pos, where };
+  return route = { L, W, H, total, at, nearest, pos, where };
+}
+function setSvg(el, name, value) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 function eye(g, l, c, ux, uy, bx, hx, hy) {
   const a = ux - hx * fl * S, b = uy - hy * S, d = Math.hypot(a, b) || 1, m = Math.min(1, d / 60);
   const lx = a / d * m * dir, ly = b / d * m;
   const ex = hx + lx * 5 + (bx - hx) * hide, ey = hy + ly * 4 + (-70 - hy) * hide;
-  g.setAttribute('transform', `translate(${ex.toFixed(2)} ${ey.toFixed(2)})`);
-  l.setAttribute('d', `M${bx} -60L${ex.toFixed(2)} ${ey.toFixed(2)}`);
-  c.setAttribute('cx', (lx * 6).toFixed(2)); c.setAttribute('cy', (ly * 6).toFixed(2));
+  setSvg(g, 'transform', `translate(${ex.toFixed(2)} ${ey.toFixed(2)})`);
+  setSvg(l, 'd', `M${bx} -60L${ex.toFixed(2)} ${ey.toFixed(2)}`);
+  setSvg(c, 'cx', (lx * 6).toFixed(2)); setSvg(c, 'cy', (ly * 6).toFixed(2));
 }
 function step() {
   const t = performance.now(), dt = Math.min(100, t - last); last = t;
@@ -118,13 +123,13 @@ function step() {
   const o = T.at(p), c = Math.cos(o.a), s = Math.sin(o.a);
   const ux = (mx - o.x) * c + (my - o.y) * s, uy = -(mx - o.x) * s + (my - o.y) * c; // 鼠标换算到蜗牛自己的方向
   const st = go ? Math.sin(ph) * 0.05 : 0;
-  q('mv').setAttribute('transform', `translate(${o.x.toFixed(2)} ${o.y.toFixed(2)}) rotate(${(o.a * 180 / Math.PI).toFixed(2)}) scale(${S}) translate(0 ${(sink * sink * (3 - 2 * sink) * 170).toFixed(2)})`);
-  q('fl').setAttribute('transform', `scale(${(Math.abs(fl) < 0.05 ? 0.05 : fl).toFixed(3)} 1)`);
-  q('bd').setAttribute('transform', `scale(${(1 + st).toFixed(3)} ${(1 - st * 0.6).toFixed(3)})`);
-  q('lid').setAttribute('transform', `translate(0 ${(-hide * 9).toFixed(2)})`);
-  q('steam').setAttribute('opacity', (0.5 + hide * 0.5).toFixed(2));
-  q('steam').setAttribute('transform', `translate(0 ${(Math.sin(t / 500) * 3 - hide * 8).toFixed(2)})`);
-  q('mo').setAttribute('d', hide > 0.5 ? 'M83 -42Q86 -47 89 -42' : 'M80 -44Q86 -38 92 -44');
+  setSvg(q('mv'), 'transform', `translate(${o.x.toFixed(2)} ${o.y.toFixed(2)}) rotate(${(o.a * 180 / Math.PI).toFixed(2)}) scale(${S}) translate(0 ${(sink * sink * (3 - 2 * sink) * 170).toFixed(2)})`);
+  setSvg(q('fl'), 'transform', `scale(${(Math.abs(fl) < 0.05 ? 0.05 : fl).toFixed(3)} 1)`);
+  setSvg(q('bd'), 'transform', `scale(${(1 + st).toFixed(3)} ${(1 - st * 0.6).toFixed(3)})`);
+  setSvg(q('lid'), 'transform', `translate(0 ${(-hide * 9).toFixed(2)})`);
+  setSvg(q('steam'), 'opacity', (0.5 + hide * 0.5).toFixed(2));
+  setSvg(q('steam'), 'transform', `translate(0 ${(Math.sin(t / 500) * 3 - hide * 8).toFixed(2)})`);
+  setSvg(q('mo'), 'd', hide > 0.5 ? 'M83 -42Q86 -47 89 -42' : 'M80 -44Q86 -38 92 -44');
   eye(q('e1'), q('s1'), P[0], ux, uy, 66, 58, -106); eye(q('e2'), q('s2'), P[1], ux, uy, 80, 90, -104);
   const h = Math.abs(ux) < 98 * S + 3 && uy > -120 * S - 3 && uy < 4;
   if (h !== over) { over = h; pet.hover(h); }

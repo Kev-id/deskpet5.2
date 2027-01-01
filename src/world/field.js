@@ -45,7 +45,7 @@ const hide=()=>{
  releaseFire();RenderBudget.hide(el.fa,el.fb,el.fd);
  put('hd','');put('hp','');put('fl','');put('gb','')
 };
-const OS={},put=(i,v)=>{if(OS[i]!==v)$('f_'+i).innerHTML=OS[i]=v};
+const OS={},put=(i,v)=>{if(OS[i]!==v)SvgParts.sync($('f_'+i),OS[i]=v)};
 // ---------- 台上有谁：都从后台的画面数据里看 ----------
 const lx=x=>x-S.x0,veg=()=>(V.pl||[]).filter(p=>!p.fr&&!p.o.tilt&&!p.o.cut&&!p.o.lay&&abs(p.y-S.gy)<3&&p.o.t>.1),vegX=()=>veg().map(p=>({p,x:lx(p.x),r:58*p.o.t}));
 let VG=[],vT=0;const vegNear=(x,r)=>VG.some(v=>abs(v.x-x)<r);
