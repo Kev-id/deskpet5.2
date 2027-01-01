@@ -149,8 +149,10 @@ function down(h,btn){if(btn!='L')return;use(h.i);const{x,y}=h;
 function up(){if(!drag)return;const q=drag;drag=null;if(!WS[q.i])return;const f0=F;use(q.i);const x=mouse[0]-OX,y=mouse[1]-OY;if(q.who=='man')Man.up();else Snow.up(x,y);if(q.tap&&performance.now()-q.t<450&&Snow.w.balls.list.includes(q.tap)){const v=Win.tap(q.tap);if(v)log(v==2?'蜗牛壳被敲碎了':'蜗牛壳裂了一道')}use(f0)}
 // ================== 画面数据 ==================
 let shellUri='';const uri=()=>shellUri||(shellUri='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="-34.72 -65.72 69.44 69.44">${Snail.svg({e:0,b:0,g:1,ph:0,mv:0,rot:0,sw:0,sniff:0})}</svg>`));
-function data(i,v){if(!on||!WS[i]){for(let k=0;k<10;k++)v['w'+k]='';return}const s=scr[i],w=WS[i];v.w0=JSON.stringify([s.x0,s.y0,s.w,s.h,uri()]);v.w1=Snow.packH();v.w2=Snow.packF();v.w3=Snow.packB();v.w4=Man.pack();v.w5=Ice.pack();v.w6=Win.pack();v.w7=Fr.packG();v.w8=Fr.packD();
- const c=cap&&me.sc===i&&!me.out&&snap;v.w9=JSON.stringify([Hw.packB(),c&&!WinAct.on&&!c.off&&lift>3&&!Ice.at(c.p[0])&&GY-c.p[1]<26?1:0,c&&Ice.wet(c.p[0])?Math.round(c.p[0]):null]);
+function data(i,v){
+ if(!on||!WS[i])return WinterSync.clear(v);
+ const c=cap&&me.sc===i&&!me.out&&snap;
+ WinterSync.write(WS[i],v,scr[i],uri(),c&&!WinAct.on&&!c.off&&lift>3&&!Ice.at(c.p[0])&&GY-c.p[1]<26?1:0,c&&Ice.wet(c.p[0])?Math.round(c.p[0]):null);
  let u='';if(Win.poops.length||c)u=WinAct.svg(c||null);if(u){if(u[0])v.un+=g2(OX,OY,u[0]);if(c&&u[1])v.fx+=g2(OX,OY,u[1])}const h=Hw.svg();if(h)v.be+=g2(OX,OY,h)}
 // ================== 存档 ==================
 // 雪厚存成 [个数,值,个数,值…]，值是十分之一单位；正在下的雪不存

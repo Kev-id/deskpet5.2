@@ -22,7 +22,7 @@ function frame(){const f0=F,P=plants.filter(p=>!p.fz).map(p=>PM.data(p));let sg=
   const rn=Rn.data(i),Pw=Nt.Pd;v.rn=rn?{...rn,x0:s.x0,gy:s.y0+s.h,w:s.w}:null;v.sea=Pw.st&&Pw.sc===i&&(rn||Rn.dry<60&&Rn.sc===i)?{x:Pw.x,rx:+Nt.RX().toFixed(1),h:+Nt.HT().toFixed(1),a:Pw.a}:null;
   v.sb=rn&&sn.st!='gone'&&sn.sc===i&&sn.g>.99&&!sn.b?shellAt():null;v.tp=PM.tops.filter(b=>b.sc===i).map(b=>({id:b.id,o:b.o,P0:b.P0,G0:b.G0,x:+(b.x+s.x0).toFixed(1),y:+(b.y-s.h).toFixed(1),gy:s.y0+s.h,a:+b.a.toFixed(3),lo:+(b.lo||0).toFixed(1),al:+(b.al??1).toFixed(2)}));
   Wn.data(i,v);use(i);Gn.data(i,v);use(i);
-  const old=shot[s.id]||(shot[s.id]={}),d={};let any=0;for(const k in v){const t=typeof v[k]=='string'?v[k]:JSON.stringify(v[k]);if(old[k]!==t){old[k]=t;d[k]=v[k];any=1}}
+  const old=shot[s.id]||(shot[s.id]={}),d={};let any=0;for(const k in v){const t=typeof v[k]=='string'||ArrayBuffer.isView(v[k])?v[k]:JSON.stringify(v[k]);if(old[k]!==t){old[k]=t;d[k]=v[k];any=1}}
   if(any)out[s.id]=d});use(f0);return out}
 // ================== 鼠标 ==================
 let mouse=[0,0],grab=null,busyC=()=>Rite.on&&!Rite.left();

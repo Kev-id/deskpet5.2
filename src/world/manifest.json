@@ -6,7 +6,8 @@
     "parts/winter/win.js",
     "parts/winter/tacai.js",
     "parts/winter/frost.js",
-    "parts/winter/hivew.js"
+    "parts/winter/hivew.js",
+    "world/winter-scene.js"
   ],
   "fieldParts": [
     "parts/field/grass.js",

@@ -8,9 +8,9 @@ function size(){const k=q*Z,W=Math.ceil(B[2]*k),H=Math.ceil(HS*k),U=Math.max(1,M
  for(const e of[el.wa,el.wc]){e.width=W;e.height=H;css(e,T+B[3]*Z-H/q,H)}el.wu.width=W;el.wu.height=U;css(el.wu,T+B[3]*Z-H/q-U/q,U);dA=dU=1}
 const rend=(a,o)=>a.hive?w.Hw.put(o):g=>{g.save();const b=a.box;if(a.wall){g.beginPath();g.rect(b.x+(a.wall>0?1:0),b.y,b.w-1,b.h);g.clip()}Cabbage.drawPlant(g,o);g.restore()};
 function apply(d,V){if('cr'in d||'w9'in d){cr=V.cr;if(w&&(P9[1]||P9[2]!=null))dA=1}if(!('w0'in d)&&!w)return;
- if('w0'in d){if(!d.w0){w=null;B=null;hideAll();return}const n=JSON.parse(d.w0);if(!w){w=mkWinter();w.Fr.made=rend}B=n;w.Snow.init(n[2],n[3]);if(uri!==n[4]){uri=n[4];const m=new Image();m.onload=()=>{if(w){w.Snow.img=m;w.Win.img=m;dA=1}};m.src=uri}size();for(const k in V)if(/^w[1-8]$/.test(k)&&!(k in d))d[k]=V[k]}
- if('w1'in d){w.Snow.putH(d.w1);dA=1}if('w2'in d){w.Snow.putF(d.w2);dA=1}if('w3'in d){w.Snow.putB(d.w3);dA=1}if('w4'in d){w.Man.put(d.w4);dA=1}if('w5'in d){w.Ice.put(d.w5);dA=1}if('w6'in d){w.Win.put(d.w6);dA=1}
- if('w7'in d||'w8'in d){w.Fr.put(d.w7,'w8'in d||'w7'in d?V.w8:null);dA=dU=1}
+ if('w0'in d){if(!d.w0){w=null;B=null;hideAll();return}const n=JSON.parse(d.w0);if(!w){w=mkWinter();w.Fr.made=rend}B=n;w.Snow.init(n[2],n[3]);if(uri!==n[4]){uri=n[4];const m=new Image();m.onload=()=>{if(w){w.Snow.img=m;w.Win.img=m;dA=1}};m.src=uri}size()}
+ if(WinterSync.read(w,d,V))dA=1;
+ if('w7'in d||'w8'in d)dU=1;
  if('w9'in d){const o=JSON.parse(d.w9||'["",0,null]');if(o[0]!==P9[0]){w.Hw.putB(o[0]);dA=dU=1}if(o[1]||P9[1]||o[2]!==P9[2])dA=1;P9=o}
  const y0=B[3]-HS+4,S=w.Snow.w,M=w.Man.m;let hi=S.balls.list.some(b=>b.y-b.radius<y0)||M&&M.hd.y&&M.hd.st!='on'&&M.hd.y<y0+20;if(!hi){const g=S.grains;for(let i=0;i<g.count&&!hi;i++)hi=g.y[i]<y0}if(hi||hiP)dU=1;hiP=hi}
 // 脚踩在雪里：脚前面再盖一层雪

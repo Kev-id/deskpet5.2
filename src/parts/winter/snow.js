@@ -4,7 +4,7 @@
 const Snow=(()=>{const{sin,cos,PI,abs,min,max,floor,exp,sqrt,hypot,round}=Math,cl=v=>max(0,min(1,v)),ez=u=>{u=cl(u);return u*u*(3-2*u)},mix=(a,b,u)=>a+(b-a)*u,rnd=(a=0,b=1)=>a+Math.random()*(b-a),C=SnowCore,G=3,SR=17.05;
 // 厚 thick、最高 top 都是毫米；其余 1 = 默认
 const D={thick:2.5,top:9,rate:1,num:2.1,size:1.5,fall:1,sway:1,idle:2.4,pick:.25,more:.5,ball:1.3,tough:1,dragS:.4,dragB:2,crack:10,soft:.7,grip:.8,min:1.4,spray:.7}; // 用户 12-30 18:27 定稿
-const K={...D};let W=1500,H=900,w=null,f=null,sd=7,T=0,fl=[],S=null,acc=0,idle=0,idleOn=0,ff=1,men=new Map(),tm=0,ev=[];
+const K={...D};let W=1500,H=900,w=null,f=null,sd=7,T=0,fl=[],S=null,acc=0,idle=0,idleOn=0,ff=1,men=new Map(),tm=0;
 const TB=Float32Array.from({length:4096},(_,i)=>{const v=sin(i*127.1+3.7)*43758.5453;return v-floor(v)}),n1=x=>{const i=floor(x),u=x-i,a=u*u*(3-2*u);return TB[i&4095]*(1-a)+TB[(i+1)&4095]*a};
 const set=()=>Object.assign(C.resolveSettings('claude-style',{amount:0,growth:0,startDepth:0,gustiness:0,drift:0,mouseWind:0,pickup:K.pick,maxRadius:max(10,K.ball*25),maxBalls:14,toughness:K.tough,rollingDrag:K.dragS,compaction:K.soft,gripStrength:K.grip,spray:K.spray,stickiness:1.5,maxStack:3}),{dragS:K.dragS,dragB:K.dragB,pickBy:K.more});
 function init(W1,H1){W=W1;H=H1;if(!w){w=new C.World(set(),11)}w.resize(W,H,true);f=w.scene.surfaces[0].field;hr=null;mound()}
@@ -38,11 +38,11 @@ function flakes(d){if(S){S.t+=d;if(S.k=='drift'&&!S.end){const D0=(S.tx-S.x)*S.d
  for(const p of fl){p.t+=d;p.y+=p.v*K.fall*d*(1+.18*sin(p.t*2.3*p.q+p.p));p.x+=(cos(p.t*p.q*1.7+p.p)*p.a+3*sin(p.t*.6+p.p*2))*K.sway*d;
   if(p.x<1||p.x>W-1){if(p.y>H-2)p.m=0;continue}if(layer.land&&p.y>H-24&&layer.land(p)){p.m=0;continue}const c=col(p.x),h=C.heightOf(f,c);if(p.y>=H-h-.4){p.m=0;const o=cap(p.x),r=1-f.depth[c]/o;if(r>0)C.addSnow(s,p.x,wt*(p.w||1)*r*1.1,7)}
   // 落在雪球、雪人身上就粘住不见
-  else for(const b of w.balls.list)if(hypot(p.x-b.x,p.y-b.y)<b.radius){p.m=0;break}}
- fl=fl.filter(p=>p.m)}
+  else for(const b of w.balls.list)if((p.x-b.x)**2+(p.y-b.y)**2<b.radius*b.radius){p.m=0;break}}
+ let live=0;for(const p of fl)if(p.m)fl[live++]=p;fl.length=live}
 // ---------- 一步 ----------
 function step(d){T+=d;flakes(d);layer.pre&&layer.pre(d);w.advance(d);layer.post&&layer.post(d);tm+=d;strain(d);
- for(const e of w.events.splice(0)){if(e.type!='break')continue;ev.push(e);const b=e.ball;if(b.core){shell(b.x,b.y,b.vx*.4+(rnd()<.5?-1:1)*rnd(40,90),-rnd(150,230),b.angle)}}
+ for(const e of w.events.splice(0)){if(e.type!='break')continue;const b=e.ball;if(b.core){shell(b.x,b.y,b.vx*.4+(rnd()<.5?-1:1)*rnd(40,90),-rnd(150,230),b.angle)}}
  stacks(d)}
 // ---------- 推快了会散 ----------
 // 雪球转起来，表皮要被甩开，拉力跟速度平方走；球越大，自己越沉、裂口越容易扯开，能受的越小。
@@ -118,8 +118,13 @@ const layer={back:null,front:null,face:null,land:null,pre:null,post:null}; // la
  const draw=g=>{const z=fl;fl=z.filter(p=>p.z<.45);drawFlakes(g);fl=z;skin();if(layer.back)layer.back(g);drawSnow(g);drawGrains(g,1);drawBalls(g);if(layer.front)layer.front(g);drawGrains(g);fl=z.filter(p=>p.z>=.45);drawFlakes(g);fl=z};
 // ---------- 装进程序：算的那边 pack 出来，画的那边 put 进去 ----------
 const q1=v=>round(v*10)/10,q3=v=>round(v*1000)/1000;
-const packH=()=>{const n=f.columns,a=new Array(n);for(let i=0;i<n;i++)a[i]=round(min(f.depth[i]-f.packed[i]*f.give,f.ceiling[i])*10);return a.join()},packF=()=>fl.length?fl.map(p=>[q1(p.x),q1(p.y),round(p.y0),q3(p.z),q1(p.r*10)/10,q1(p.p)].join()).join(';'):'';
+const heights=WinterSync.heightCache();
+const packH=()=>heights(f,w.balls.list.length),packF=()=>WinterSync.flakes(fl,W,H);
 const packB=()=>{const L=w.balls.list,q=w.grains;if(!L.length&&!q.count&&!w.dust.length)return'';const G1=[];for(let i=0;i<q.count;i++)G1.push([q1(q.x[i]),q1(q.y[i]),q3(q.area[i]),q.kind[i],q1(q.turn[i])]);return JSON.stringify({b:L.map(b=>[q1(b.x*10)/10,q1(b.y*10)/10,q3(b.radius),q3(b.angle),q3(b.seed),b.core?q1(b.core):0,q3(b.flat||0),b.level||0,b.held?1:0,q3(b.hurt||0),b.cr||0,b.fl||1]),m:[...men.values()].map(m=>[L.indexOf(m.head),L.indexOf(m.body),q3(m.a0),q3(m.b0),q3(m.t)]).filter(m=>m[0]>=0&&m[1]>=0),g:G1,d:w.dust.map(m=>[q1(m.x),q1(m.y),q1(m.size),q3(m.age)])})};
-const putH=s=>{const a=s.split(','),n=f.columns;for(let i=0;i<n;i++){f.depth[i]=(+a[i]||0)/10;f.packed[i]=0;f.ceiling[i]=1e9}},putF=s=>{fl=s?s.split(';').map(t=>{const[x,y,y0,z,r,p]=t.split(',').map(Number);return{x,y,y0,z,r,p}}):[]};
+const putH=a=>{
+ for(let i=0;i<f.columns;i++){f.depth[i]=(a[i]||0)/10;f.packed[i]=0;f.ceiling[i]=1e9}
+ f.version++;
+};
+const putF=data=>WinterSync.unpackFlakes(data,fl);
 const putB=s=>{const o=s?JSON.parse(s):{b:[],m:[],g:[],d:[]},L=w.balls.list,q=w.grains;L.length=0;for(const v of o.b)L.push({x:v[0],y:v[1],radius:v[2],angle:v[3],seed:v[4],core:v[5],flat:v[6],level:v[7],held:!!v[8],hurt:v[9],cr:v[10],fl:v[11],area:PI*v[2]*v[2]});men.clear();o.m.forEach((v,i)=>men.set(i,{head:L[v[0]],body:L[v[1]],a0:v[2],b0:v[3],t:v[4]}));q.count=min(o.g.length,q.x.length);for(let i=0;i<q.count;i++){const v=o.g[i];q.x[i]=v[0];q.y[i]=v[1];q.area[i]=v[2];q.kind[i]=v[3];q.turn[i]=v[4]}w.dust.length=0;for(const v of o.d)w.dust.push({x:v[0],y:v[1],size:v[2],age:v[3]})};
 return{packH,packF,packB,putH,putF,putB,set few(v){few=v},get T(){return T},D,K,layer,ballBody,foot,blob,cracks,limit,roll,name,init,conf,start,stop,step,draw,lay,clear,shell,can,down,move,up,cap,hAt,total,stat,inten,men,get S(){return S},get w(){return w},get f(){return f},get W(){return W},get H(){return H},SR,get idle(){return idle},set idleOn(v){idleOn=v?1:0},get idleOn(){return idleOn},set ff(v){ff=v},set seed(v){sd=v;mound()},set img(v){shImg=v},get flakes(){return fl}}})();

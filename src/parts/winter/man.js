@@ -103,7 +103,16 @@ function*sweep(){const m=M,W=Snow.W,R=m.rs[0],bad=()=>mouseNear()||cmd||m.perch|
  m.pass=0;neutral();P.yaw=-d*.3;yield*tw(.7,(u,t)=>{const o=at();for(const i of[0,1]){P.h[i]=[o.c[0][0]+(i?5:-5)+4*sin(t*20+i*PI),o.c[0][1]-o.R*.5];P.hk[i]=26}});neutral();if(!bad()){m.pass=1;yield*roll(W/2+d*W*rnd(-.05,.2),1,1.7);m.pass=0}}
 const hold=(q,d,ph)=>{for(const i of[0,1]){const a=(i==at().near?.25:.95)+.1*sin(ph*2+i*PI);P.h[i]=[q.x-d*cos(a)*q.r*.94,q.y-sin(a)*q.r*.94];P.hk[i]=38}};
 // 角落里堆得太高就自己慢慢压实
-const settle=d=>{const f=F();for(let i=34;i<f.columns-34;i++)if(f.depth[i]>75&&!big){f.depth[i]-=(f.depth[i]-75)*.05*d;f.packed[i]=min(f.packed[i],f.depth[i])}for(const s of[0,1])for(let k=0;k<34;k++){const i=s?f.columns-1-k:k,h=f.depth[i];if(h>62){f.depth[i]-=(h-62)*.07*d;f.packed[i]=min(f.packed[i],f.depth[i])}}};
+const settle=d=>{
+ const f=F();let changed=false;
+ for(let i=0;i<f.columns;i++){
+  const edge=i<34||i>=f.columns-34,limit=edge?62:75;
+  if(f.depth[i]<=limit||(!edge&&big))continue;
+  f.depth[i]-=(f.depth[i]-limit)*(edge?.07:.05)*d;
+  f.packed[i]=min(f.packed[i],f.depth[i]);changed=true
+ }
+ if(changed)f.version++
+};
 // ---------- 来法一：自己堆 ----------
 function*grow(x,n){const rs=sizes(n),m=M=mk(x,[4,...rs.slice(1)],{n:1,free:0,twig:[0,0]});m.n=1;P.tilt=0;P.yaw=m.d*.5;m.lift=-9;bits(x,gy(x),5);yield*tw(.9/K.make,u=>{m.lift=-9*(1-back(u))+2.5*sin(PI*cl(u*2-1));m.sx=1.2*sin(u*26)*(1-u)});m.sx=0;yield*zz(.35);
  // 滚着把自己裹大：雪从地上拿，拿多少长多少
