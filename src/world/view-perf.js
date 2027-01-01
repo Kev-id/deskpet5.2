@@ -104,7 +104,6 @@ const ViewPerf = (() => {
       lastRun = now;
       const keepAlive = step(dt, now);
       if (keepAlive) wake();
-      else lastRun = 0;
     }
 
     function wake() {

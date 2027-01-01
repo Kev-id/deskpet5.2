@@ -70,7 +70,7 @@ const RIM='rgba(104,130,164,',SH='rgba(126,152,188,';let hr=null,hs=null,DPR=1,s
 if(typeof document!='undefined'){for(let k=0;k<6;k++){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),L=[[32,32,k<2?17:13]];for(let i=0;i<4+k%3;i++){const a=TB[k*17+i*5]*2*PI,q=6+6*TB[k*29+i*3];L.push([32+cos(a)*q,32+sin(a)*q,5+7*TB[k*7+i*11]])}
  const soft=(x,y,r,col,e)=>{const a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,col+'1)');a.addColorStop(e,col+'.92)');a.addColorStop(1,col+'0)');g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)};
  for(const[x,y,r]of L)soft(x+3,y+4,r*1.3,'rgba(122,146,180,',.3);for(const[x,y,r]of L)soft(x-1,y-1.5,r*1.02,'rgba(236,243,250,',.62);for(const[x,y,r]of L.slice(0,3))soft(x-3,y-4,r*.62,'rgba(255,255,255,',.6);sprF.push(c)}}
-function drawFlakes(g){for(const p of fl){const u=cl((p.y-p.y0)/45),k=p.r*K.size*2.9;g.globalAlpha=ez(u)*mix(.78,1,p.z);g.drawImage(sprF[floor(p.p*5)%6],p.x-k/2,p.y-k/2,k,k)}g.globalAlpha=1}
+function drawFlakes(g,front){for(const p of fl){if((p.z>=.45)!==front)continue;const u=cl((p.y-p.y0)/45),k=p.r*K.size*2.9;g.globalAlpha=ez(u)*mix(.78,1,p.z);g.drawImage(sprF[floor(p.p*5)%6],p.x-k/2,p.y-k/2,k,k)}g.globalAlpha=1}
 // 雪面的高低：每格一个数，磨平两遍；很薄的时候按颗粒感忽有忽无
 function skin(){const n=f.columns;if(!hr||hr.length!==n){hr=new Float32Array(n);hs=new Float32Array(n)}
  for(let i=0;i<n;i++){const v=f.depth[i]-f.packed[i]*f.give;hr[i]=min(v,f.ceiling[i])}
@@ -81,8 +81,9 @@ function runs(cb){const n=f.columns;let i=0;while(i<n){if(hr[i]<=.12){i++;contin
 function line(g,i,k,first){let px=X(i),py=H-hr[i];if(first)g.moveTo(px,py);else g.lineTo(px,py);for(let q=i+1;q<k;q++){const x=X(q),y=H-hr[q];g.quadraticCurveTo(px,py,(px+x)/2,(py+y)/2);px=x;py=y}g.lineTo(px,py)}
 let shC=null,shG=null,shM=6;const NY=20,grad=g=>{const a=g.createLinearGradient(0,H-shM,0,H);a.addColorStop(0,'#FFFFFF');a.addColorStop(.4,'#F6FAFD');a.addColorStop(1,'#CBD9E9');return a};
 // 坡的明暗先算在一张小图上（一格一列），再拉大盖上去，就不会有竖条
-function shade(){const n=f.columns;if(!shC||shC.width!==n){shC=document.createElement('canvas');shC.width=n;shC.height=NY;shG=shC.getContext('2d')}const I=shG.createImageData(n,NY),D=I.data;for(let i=0;i<n;i++){const s=(hr[max(0,i-4)]-hr[min(n-1,i+4)])/(8*G),v=cl(.05+s*1.35),h=hr[i];for(let j=0;j<NY;j++){const y=(NY-j-.5)/NY*(shM+2),u=(h-y)/(5+h*.55),k=(j*n+i)*4;D[k]=126;D[k+1]=152;D[k+2]=188;D[k+3]=u>1?0:170*v*(1-max(0,u))**1.3}}shG.putImageData(I,0,0)}
-function drawSnow(g){skin();shM=6;for(const v of hr)shM=max(shM,v);const gr=grad(g);shade();
+let pixels;
+function shade(){const n=f.columns;if(!shC||shC.width!==n){shC=document.createElement('canvas');shC.width=n;shC.height=NY;shG=shC.getContext('2d')}if(!pixels||pixels.width!==n)pixels=shG.createImageData(n,NY);const I=pixels,D=I.data;for(let i=0;i<n;i++){const s=(hr[max(0,i-4)]-hr[min(n-1,i+4)])/(8*G),v=cl(.05+s*1.35),h=hr[i];for(let j=0;j<NY;j++){const y=(NY-j-.5)/NY*(shM+2),u=(h-y)/(5+h*.55),k=(j*n+i)*4;D[k]=126;D[k+1]=152;D[k+2]=188;D[k+3]=u>1?0:170*v*(1-max(0,u))**1.3}}shG.putImageData(I,0,0)}
+function drawSnow(g){const gr=grad(g);shade();
  runs((i,k)=>{const L0=i===0,R0=k===f.columns,x0=L0?-4:X(i)-1.8,x1=R0?W+4:X(k-1)+1.8,body=()=>{g.beginPath();g.moveTo(x0,H+1);if(L0)g.lineTo(x0,H-hr[i]);line(g,i,k);if(R0)g.lineTo(x1,H-hr[k-1]);g.lineTo(x1,H+1);g.closePath()};
   g.lineJoin=g.lineCap='round';g.beginPath();line(g,i,k,1);g.strokeStyle=RIM+'.6)';g.lineWidth=1.7;g.stroke();body();g.fillStyle=gr;g.fill();if(k-i<4)return;
   g.save();g.clip();g.imageSmoothingEnabled=true;g.drawImage(shC,i,0,k-i,NY,X(i)-G/2,H-shM-2,(k-i)*G,shM+2);
@@ -115,7 +116,24 @@ let puff=null;function drawGrains(g,big){const q=w.grains;for(let i=0;i<q.count;
   else{g.beginPath();g.arc(q.x[i],q.y[i],r,0,7);g.fillStyle='#F6FAFD';g.fill();g.strokeStyle=RIM+'.55)';g.lineWidth=.45;g.stroke()}}
  if(!big&&w.dust.length){if(!puff){puff=document.createElement('canvas');puff.width=puff.height=64;const h=puff.getContext('2d'),a=h.createRadialGradient(32,32,0,32,32,32);a.addColorStop(0,'rgba(222,233,245,.9)');a.addColorStop(.45,'rgba(214,227,241,.42)');a.addColorStop(1,'rgba(205,220,238,0)');h.fillStyle=a;h.fillRect(0,0,64,64)}for(const m of w.dust){const r=m.size*(.55+.75*m.age);g.globalAlpha=.17*(1-m.age)**1.3;g.drawImage(puff,m.x-r,m.y-r,2*r,2*r)}g.globalAlpha=1}}
 const layer={back:null,front:null,face:null,land:null,pre:null,post:null}; // land 雪花落在冰和水上；pre、post 球在冰上怎么走
- const draw=g=>{const z=fl;fl=z.filter(p=>p.z<.45);drawFlakes(g);fl=z;skin();if(layer.back)layer.back(g);drawSnow(g);drawGrains(g,1);drawBalls(g);if(layer.front)layer.front(g);drawGrains(g);fl=z.filter(p=>p.z>=.45);drawFlakes(g);fl=z};
+let skinVersion=-1;
+function draw(g){
+ drawFlakes(g,false);
+ if(!hr||skinVersion!==f.version){
+  skin();shM=6;for(const v of hr)shM=max(shM,v);skinVersion=f.version
+ }
+ layer.back?.(g);
+ if(layer.surface)layer.surface(g,W,H,shM+3,f.version,drawSnow);else drawSnow(g);
+ drawGrains(g,1);drawBalls(g);layer.front?.(g);drawGrains(g);
+ drawFlakes(g,true)
+}
+// Only loose snow, airborne balls and their decorations reach the upper band.
+function above(y){
+ if(w.balls.list.some(b=>b.y-b.radius*2.5-5<y)||w.dust.some(m=>m.y-m.size*1.4<y))return true;
+ const q=w.grains;
+ for(let i=0;i<q.count;i++)if(q.y[i]-sqrt(q.area[i])-2<y)return true;
+ return false
+}
 // ---------- 装进程序：算的那边 pack 出来，画的那边 put 进去 ----------
 const q1=v=>round(v*10)/10,q3=v=>round(v*1000)/1000;
 const heights=WinterSync.heightCache();
@@ -127,4 +145,4 @@ const putH=a=>{
 };
 const putF=data=>WinterSync.unpackFlakes(data,fl);
 const putB=s=>{const o=s?JSON.parse(s):{b:[],m:[],g:[],d:[]},L=w.balls.list,q=w.grains;L.length=0;for(const v of o.b)L.push({x:v[0],y:v[1],radius:v[2],angle:v[3],seed:v[4],core:v[5],flat:v[6],level:v[7],held:!!v[8],hurt:v[9],cr:v[10],fl:v[11],area:PI*v[2]*v[2]});men.clear();o.m.forEach((v,i)=>men.set(i,{head:L[v[0]],body:L[v[1]],a0:v[2],b0:v[3],t:v[4]}));q.count=min(o.g.length,q.x.length);for(let i=0;i<q.count;i++){const v=o.g[i];q.x[i]=v[0];q.y[i]=v[1];q.area[i]=v[2];q.kind[i]=v[3];q.turn[i]=v[4]}w.dust.length=0;for(const v of o.d)w.dust.push({x:v[0],y:v[1],size:v[2],age:v[3]})};
-return{packH,packF,packB,putH,putF,putB,set few(v){few=v},get T(){return T},D,K,layer,ballBody,foot,blob,cracks,limit,roll,name,init,conf,start,stop,step,draw,lay,clear,shell,can,down,move,up,cap,hAt,total,stat,inten,men,get S(){return S},get w(){return w},get f(){return f},get W(){return W},get H(){return H},SR,get idle(){return idle},set idleOn(v){idleOn=v?1:0},get idleOn(){return idleOn},set ff(v){ff=v},set seed(v){sd=v;mound()},set img(v){shImg=v},get flakes(){return fl}}})();
+return{packH,packF,packB,putH,putF,putB,set few(v){few=v},get T(){return T},D,K,layer,ballBody,foot,blob,cracks,limit,roll,name,init,conf,start,stop,step,draw,above,drawGrains,drawBalls,lay,clear,shell,can,down,move,up,cap,hAt,total,stat,inten,men,get S(){return S},get w(){return w},get f(){return f},get W(){return W},get H(){return H},SR,get idle(){return idle},set idleOn(v){idleOn=v?1:0},get idleOn(){return idleOn},set ff(v){ff=v},set seed(v){sd=v;mound()},set img(v){shImg=v},get flakes(){return fl}}})();

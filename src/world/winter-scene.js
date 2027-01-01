@@ -1,5 +1,7 @@
 // Composition root inside mkWinter. Keep the same paint order in both bands.
 const { back: manBack, front: manFront } = Snow.layer;
+Snow.layer.backMan = manBack;
+Snow.layer.frontMan = manFront;
 const ws = { Snow, Man, Ice, Win, Tc, Fr, Hw, crow: null, hit: null };
 Snow.layer.back = g => { Fr.back(g); Ice.draw(g); Win.back(g); manBack(g); };
 Snow.layer.front = g => { manFront(g); Win.front(g); Hw.front(g); Fr.front(g); };

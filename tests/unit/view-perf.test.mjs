@@ -114,4 +114,10 @@ test('createFrameScheduler caps frame rate and stops rAF when idle', () => {
   queued(140);
   assert.equal(steps, 2);
   assert.equal(sched.isScheduled(), false);
+  // MessagePort wakes on every delta, even when the previous tick went idle.
+  sched.wake();
+  queued(150);
+  assert.equal(steps, 2);
+  queued(171);
+  assert.equal(steps, 3);
 });
