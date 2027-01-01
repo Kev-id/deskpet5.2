@@ -5,9 +5,8 @@ const { app, screen, ipcMain, dialog, MessageChannelMain } = require('electron')
 const { cfg, at, put, get, drop, copy } = require('./config');
 const { mac, appRoot, all, byId, nameOf, overlay, popOn } = require('./window');
 const { createWorldMenus } = require('./world-menu');
-const { computeTickInterval, createCursorIdleTracker } = require('./tick-scheduler');
+const { startPetClock } = require('./tick-scheduler');
 const { createSimRunner } = require('./sim-runner');
-const { createPowerWatcher } = require('./power');
 
 const BAK = ['world.bak.json', 'world.good.json'];
 
@@ -28,6 +27,7 @@ function createWorld({ panelCtrl, login, commonMenu }) {
   let crashes = 0;
   let bakAt = Date.now();
   let sim = null;
+  let restartTimer;
 
   const send = (ch, ...a) => {
     if (sim && sim.isAlive()) sim.send(ch, ...a);
@@ -54,13 +54,14 @@ function createWorld({ panelCtrl, login, commonMenu }) {
   }
 
   function mkSim() {
+    if (dead) return;
     pending = 0;
     sim = createSimRunner({
       onMessage: (ch, ...args) => handleSimMessage(ch, ...args),
       onCrash: () => {
         if (dead || ++crashes > 5) return;
         sim = null;
-        setTimeout(mkSim, 500);
+        restartTimer = setTimeout(mkSim, 500);
       },
     });
     sim.start();
@@ -113,6 +114,7 @@ function createWorld({ panelCtrl, login, commonMenu }) {
         const me = o;
         o.win.webContents.on('render-process-gone', () => {
           if (dead || ++crashes > 5) return;
+          detachViewPort(me.id);
           views.delete(me.id);
           try { me.win.destroy(); } catch {}
           layout();
@@ -146,9 +148,10 @@ function createWorld({ panelCtrl, login, commonMenu }) {
 
   const cmd = (k, a) => send('cmd', k, a);
   const doIt = k => (k.startsWith('sow:') ? cmd('sow', k.slice(4)) : cmd('do', k));
-  const setRest = v => { rest = v; send('set', { paused: rest }); syncThrottling(); };
+  const setRest = v => { rest = v; clock.reschedule(); send('set', { paused: rest }); syncThrottling(); };
   const hide = v => {
     hidden = v;
+    clock.reschedule();
     for (const o of views.values()) {
       if (!o.win.isDestroyed()) {
         if (v) o.win.hide();
@@ -349,46 +352,20 @@ function createWorld({ panelCtrl, login, commonMenu }) {
   layout();
 
   // Adaptive cross-platform tick loop: pauses on OS suspend/lock, eco cadence on battery.
-  const cursorIdle = createCursorIdleTracker();
-  let tickTimer = null;
-  function scheduleTick(idleMs = 0) {
-    if (dead) return;
-    clearTimeout(tickTimer);
-    tickTimer = null;
-    const intervalMs = computeTickInterval({
-      rest,
-      hidden,
-      idleMs,
-      onBattery: powerState.onBattery,
-      suspended: powerState.suspended,
-    });
-    if (intervalMs == null) return;
-    tickTimer = setTimeout(() => {
-      if (dead) return;
-      let nextIdleMs = idleMs;
-      if (!(pending > 2 && pending++ < 60)) {
-        if (pending >= 60) pending = 0;
-        pending++;
-        const m = screen.getCursorScreenPoint();
-        nextIdleMs = cursorIdle.sample(m.x, m.y);
-        send('tick', m.x / Z, m.y / Z);
-      }
-      scheduleTick(nextIdleMs);
-    }, intervalMs);
-  }
-
-  const powerWatcher = createPowerWatcher(next => {
-    powerState = next;
-    syncThrottling();
-    if (next.suspended) {
-      clearTimeout(tickTimer);
-      tickTimer = null;
-    } else if (!tickTimer && !dead) {
-      scheduleTick(0);
-    }
+  const clock = startPetClock({
+    cursor: () => screen.getCursorScreenPoint(),
+    state: () => ({ rest, hidden }),
+    tick(m) {
+      if (pending > 2 && pending++ < 60) return;
+      if (pending >= 60) pending = 0;
+      pending++;
+      send('tick', m.x / Z, m.y / Z);
+    },
+    onPower(next) {
+      powerState = next;
+      syncThrottling();
+    },
   });
-  powerState = powerWatcher.getState();
-  scheduleTick(0);
 
   const flush = () => new Promise(r => {
     if (!sim || !sim.isAlive()) return r();
@@ -420,8 +397,8 @@ function createWorld({ panelCtrl, login, commonMenu }) {
     async stop() {
       await flush();
       dead = true;
-      clearTimeout(tickTimer);
-      powerWatcher.dispose();
+      clearTimeout(restartTimer);
+      clock.dispose();
       for (const k in H) ipcMain.removeListener(k, H[k]);
       for (const o of views.values()) o.win.destroy();
       views.clear();

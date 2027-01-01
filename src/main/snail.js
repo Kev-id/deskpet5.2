@@ -1,6 +1,7 @@
 // Tea-snail pet mode: single transparent overlay window traversing adjacent screens.
 const path = require('path');
 const { Menu, screen, ipcMain } = require('electron');
+const { startPetClock } = require('./tick-scheduler');
 const { cfg: appCfg } = require('./config');
 const { appRoot, all, byId, overlay, popOn } = require('./window');
 
@@ -118,6 +119,7 @@ function createSnail({ refresh, commonMenu }) {
         checked: cfg.paused,
         click: () => {
           cfg.paused = !cfg.paused;
+          clock.reschedule();
           changed();
         },
       },
@@ -126,17 +128,21 @@ function createSnail({ refresh, commonMenu }) {
     return Menu.buildFromTemplate(t);
   }
 
-  const timer = setInterval(() => {
-    if (win.isDestroyed() || !byId(cur)) return;
-    const c = screen.getCursorScreenPoint();
-    const a = byId(cur).workArea;
-    let hop = null;
-    if (cfg.follow && cfg.where === 'all') {
-      const t = screen.getDisplayNearestPoint(c).id;
-      if (t !== cur) hop = nextHop(cur, t);
-    }
-    win.webContents.send('cursor', c.x - a.x, c.y - a.y, hop);
-  }, 33);
+  const clock = startPetClock({
+    cursor: () => screen.getCursorScreenPoint(),
+    state: () => ({ rest: cfg.paused }),
+    tick(c) {
+      if (win.isDestroyed()) return;
+      const a = byId(cur)?.workArea;
+      if (!a) return;
+      let hop = null;
+      if (cfg.follow && cfg.where === 'all') {
+        const t = screen.getDisplayNearestPoint(c).id;
+        if (t !== cur) hop = nextHop(cur, t);
+      }
+      win.webContents.send('cursor', c.x - a.x, c.y - a.y, hop);
+    },
+  });
 
   const cross = (_e, m) => {
     if (cfg.where !== 'all' && m.to !== cfg.where) m = { to: cfg.where };
@@ -170,7 +176,7 @@ function createSnail({ refresh, commonMenu }) {
       place();
     },
     stop() {
-      clearInterval(timer);
+      clock.dispose();
       ipcMain.removeListener('cross', cross);
       ipcMain.removeListener('hover', hover);
       ipcMain.removeListener('menu', pop);

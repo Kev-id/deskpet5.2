@@ -1,9 +1,7 @@
 // Cross-platform OS power & lock-screen watcher (macOS, Windows, Linux).
 // Suspends background simulation on system sleep/screen-lock and enables eco cadence on battery.
-const { powerMonitor } = require('electron');
-
-function createPowerWatcher(onChange) {
-  let suspended = false;
+function createPowerWatcher(onChange, powerMonitor = require('electron').powerMonitor) {
+  const blocks = new Set();
   let onBattery = false;
 
   try {
@@ -12,15 +10,15 @@ function createPowerWatcher(onChange) {
     }
   } catch {}
 
-  const emit = () => {
-    if (onChange) onChange({ suspended, onBattery });
-  };
-
+  const getState = () => ({ suspended: blocks.size > 0, onBattery });
+  const emit = () => onChange?.(getState());
+  const block = key => { blocks.add(key); emit(); };
+  const unblock = key => { blocks.delete(key); emit(); };
   const handlers = {
-    suspend: () => { suspended = true; emit(); },
-    resume: () => { suspended = false; emit(); },
-    'lock-screen': () => { suspended = true; emit(); },
-    'unlock-screen': () => { suspended = false; emit(); },
+    suspend: () => block('sleep'),
+    resume: () => unblock('sleep'),
+    'lock-screen': () => block('lock'),
+    'unlock-screen': () => unblock('lock'),
     'on-battery': () => { onBattery = true; emit(); },
     'on-ac': () => { onBattery = false; emit(); },
   };
@@ -32,7 +30,7 @@ function createPowerWatcher(onChange) {
   }
 
   return {
-    getState: () => ({ suspended, onBattery }),
+    getState,
     dispose() {
       if (powerMonitor && typeof powerMonitor.removeListener === 'function') {
         for (const [evt, fn] of Object.entries(handlers)) {

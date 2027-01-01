@@ -61,7 +61,9 @@ function eye(g, l, c, ux, uy, bx, hx, hy) {
 function step() {
   const t = performance.now(), dt = Math.min(100, t - last); last = t;
   const T = track(110 * S), scared = t < until;
-  hide += ((scared ? 1 : 0) - hide) * 0.35;
+  // Preserve the original 33 ms easing curves at idle and battery cadences.
+  const elapsed = dt / 33;
+  hide += ((scared ? 1 : 0) - hide) * (1 - 0.65 ** elapsed);
   p = ((p % T.total) + T.total) % T.total;
   if (wait && ((Math.abs(innerWidth - wait.w) < 3 && Math.abs(innerHeight - wait.h) < 3) || t > wait.t)) {
     const a = wait.arrive;
@@ -112,7 +114,7 @@ function step() {
       }
     }
   }
-  fl += (dir - fl) * 0.22;
+  fl += (dir - fl) * (1 - 0.78 ** elapsed);
   const o = T.at(p), c = Math.cos(o.a), s = Math.sin(o.a);
   const ux = (mx - o.x) * c + (my - o.y) * s, uy = -(mx - o.x) * s + (my - o.y) * c; // 鼠标换算到蜗牛自己的方向
   const st = go ? Math.sin(ph) * 0.05 : 0;

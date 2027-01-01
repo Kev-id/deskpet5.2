@@ -1,6 +1,41 @@
 // Adaptive cross-platform tick interval policy for the main-process simulation clock.
 // Balances responsive interaction with minimal CPU/battery wakeups on macOS, Windows, and Linux.
 
+// One timer and one OS subscription per active pet. State changes (including
+// resume and unpause) reschedule immediately instead of waiting for a slow tick.
+function startPetClock({ cursor, state, tick, onPower, monitor, timers = globalThis }) {
+  const { createPowerWatcher } = require('./power');
+  const tracker = createCursorIdleTracker();
+  let timer, stopped = false, idleMs = 0;
+  const watcher = createPowerWatcher(power => {
+    onPower?.(power);
+    reschedule();
+  }, monitor);
+
+  function reschedule() {
+    timers.clearTimeout(timer);
+    if (stopped) return;
+    const ms = computeTickInterval({ ...state(), idleMs, ...watcher.getState() });
+    if (ms == null) return;
+    timer = timers.setTimeout(() => {
+      if (stopped) return;
+      const point = cursor();
+      idleMs = tracker.sample(point.x, point.y);
+      tick(point);
+      reschedule();
+    }, ms);
+  }
+  reschedule();
+  return {
+    reschedule,
+    dispose() {
+      stopped = true;
+      timers.clearTimeout(timer);
+      watcher.dispose();
+    },
+  };
+}
+
 const ACTIVE_MS = 40;           // 25fps when user is interacting on AC power
 const CALM_IDLE_MS = 66;        // 15fps when cursor is stationary >= 3s on AC power
 const BATTERY_ACTIVE_MS = 50;   // 20fps when active on laptop battery
@@ -38,6 +73,7 @@ function createCursorIdleTracker(nowFn = () => Date.now()) {
 }
 
 module.exports = {
+  startPetClock,
   ACTIVE_MS,
   CALM_IDLE_MS,
   BATTERY_ACTIVE_MS,
